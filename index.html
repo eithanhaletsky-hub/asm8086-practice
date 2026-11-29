@@ -1,0 +1,1820 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>תרגול אסמבלי 8086</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Rubik:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one narrow column, sticky top bar, cards only for topics and the active question. Code boxes echo Turbo Debugger's blue CPU pane. */
+:root {
+  --bg: #f3f5fa;
+  --surface: #ffffff;
+  --surface-2: #e9edf6;
+  --ink: #141a2e;
+  --muted: #586079;
+  --line: #d5dbe8;
+  --accent: #1f4fd1;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3eaff;
+  --good: #0f7b4f;
+  --good-soft: #def4ea;
+  --bad: #b42335;
+  --bad-soft: #fbe4e7;
+  --warn: #8a5a00;
+  --warn-soft: #fff1d1;
+  --td-bg: #10237a;
+  --td-ink: #eef1fb;
+  --td-num: #6fd6d6;
+  --td-hl: #1aa3a3;
+  --td-hl-ink: #021a2a;
+  --td-tab: #5a6cb8;
+  --code-inline-bg: #e6eaf5;
+  --code-inline-ink: #17255e;
+  --font-display: "Rubik", "Assistant", system-ui, sans-serif;
+  --font-body: "Assistant", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d111d; --surface: #161c2d; --surface-2: #1e2639; --ink: #e7eaf3; --muted: #9ba4bb; --line: #2c3550;
+    --accent: #7ea1ff; --accent-ink: #0b1226; --accent-soft: #1f2b4f;
+    --good: #4fd19a; --good-soft: #12382a; --bad: #ff7d8c; --bad-soft: #401b22; --warn: #f3c56b; --warn-soft: #3a2c10;
+    --td-bg: #0c1a5c; --td-ink: #eef1fb; --td-num: #6fd6d6; --td-hl: #1aa3a3; --td-hl-ink: #021a2a; --td-tab: #4a5ba6;
+    --code-inline-bg: #243052; --code-inline-ink: #dfe6ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d111d; --surface: #161c2d; --surface-2: #1e2639; --ink: #e7eaf3; --muted: #9ba4bb; --line: #2c3550;
+  --accent: #7ea1ff; --accent-ink: #0b1226; --accent-soft: #1f2b4f;
+  --good: #4fd19a; --good-soft: #12382a; --bad: #ff7d8c; --bad-soft: #401b22; --warn: #f3c56b; --warn-soft: #3a2c10;
+  --td-bg: #0c1a5c; --td-ink: #eef1fb; --td-num: #6fd6d6; --td-hl: #1aa3a3; --td-hl-ink: #021a2a; --td-tab: #4a5ba6;
+  --code-inline-bg: #243052; --code-inline-ink: #dfe6ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.55; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+#app { min-height: 100vh; }
+.wrap { max-width: 760px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* top bar */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 10px; flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 8px; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; background: none; border: 0; padding: 0; }
+.brand .chip86 { font-family: var(--font-mono); font-size: .8rem; font-weight: 600; background: var(--td-bg); color: var(--td-num); padding: 2px 7px; border-radius: 4px; direction: ltr; }
+.tabs { display: flex; gap: 4px; background: var(--surface-2); padding: 3px; border-radius: 10px; }
+.tabs button { border: 0; background: transparent; padding: 6px 14px; border-radius: 8px; font-weight: 600; color: var(--muted); }
+.tabs button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+
+main .wrap { padding-block: 22px 60px; display: flex; flex-direction: column; gap: 18px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.25; }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1.05rem; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: .9rem; }
+
+/* inline code */
+code, .mono { font-family: var(--font-mono); }
+code { direction: ltr; unicode-bidi: isolate; background: var(--code-inline-bg); color: var(--code-inline-ink); padding: 1px 5px; border-radius: 4px; font-size: .88em; white-space: pre; }
+.tab { display: inline-block; width: 3ch; color: var(--td-tab); font-size: .85em; }
+code .tab { color: var(--muted); opacity: .7; }
+
+/* stats strip */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.stat b { display: block; font-family: var(--font-display); font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: .85rem; }
+
+.weak { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pill { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 12px; font-size: .9rem; font-weight: 600; }
+.pill.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+button.pill:hover { border-color: var(--accent); }
+
+/* topic grid */
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.topic { text-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; transition: border-color .15s, transform .15s; }
+.topic:hover { border-color: var(--accent); }
+.topic .row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.topic .num { font-family: var(--font-mono); color: var(--muted); font-size: .8rem; }
+.topic h3 { font-size: 1rem; }
+.topic p { color: var(--muted); font-size: .88rem; line-height: 1.4; }
+.bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.topic .meta { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lvdots { display: flex; gap: 4px; }
+.lvdots span { width: 8px; height: 8px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); }
+.lvdots span.on { background: var(--good); border-color: var(--good); }
+.lvdots span.mid { background: var(--warn); border-color: var(--warn); }
+
+/* segmented filters */
+.filters { display: flex; flex-direction: column; gap: 8px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.seg .lbl { font-size: .85rem; color: var(--muted); min-width: 3.2em; }
+.seg button { border: 1px solid var(--line); background: var(--surface); padding: 4px 12px; border-radius: 8px; font-size: .92rem; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+.back { align-self: flex-start; border: 0; background: none; color: var(--accent); font-weight: 600; padding: 0; }
+
+/* question card */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.qhead { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tag { font-size: .78rem; font-weight: 700; padding: 2px 9px; border-radius: 6px; background: var(--surface-2); color: var(--muted); letter-spacing: .02em; }
+.tag.l1 { background: var(--good-soft); color: var(--good); }
+.tag.l2 { background: var(--warn-soft); color: var(--warn); }
+.tag.l3 { background: var(--bad-soft); color: var(--bad); }
+.qhead .count { margin-inline-start: auto; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.qtext { font-size: 1.08rem; font-weight: 600; }
+
+/* code box (Turbo Debugger style) */
+.codebox { direction: ltr; text-align: left; background: var(--td-bg); color: var(--td-ink); border-radius: 10px; overflow-x: auto; font-family: var(--font-mono); font-size: .92rem; line-height: 1.6; padding: 10px 0; }
+.codebox .ln { display: flex; padding: 0 14px 0 0; white-space: pre; tab-size: 4; -moz-tab-size: 4; }
+.codebox .n { color: var(--td-num); opacity: .75; width: 2.6em; text-align: right; padding-right: 12px; flex: none; user-select: none; }
+.codebox .ln.hl { background: var(--td-hl); color: var(--td-hl-ink); }
+.codebox .ln.hl .n { color: var(--td-hl-ink); opacity: .8; }
+.codebox .tab { color: var(--td-tab); }
+.codebox .ln.hl .tab { color: var(--td-hl-ink); opacity: .55; }
+.codebox .q { background: #ffd34d; color: #2a1a00; padding: 0 3px; border-radius: 3px; font-weight: 600; }
+
+/* hint */
+.hintrow { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 8px 16px; border-radius: 10px; font-weight: 600; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:disabled { opacity: .45; cursor: not-allowed; }
+.btn.danger { color: var(--bad); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--accent); padding-inline: 4px; }
+.hint { background: var(--warn-soft); color: var(--ink); border-radius: 10px; padding: 8px 12px; font-size: .95rem; flex: 1 1 260px; }
+.hint b { color: var(--warn); }
+
+/* options */
+.opts { display: flex; flex-direction: column; gap: 8px; }
+.opt { text-align: start; border: 1.5px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; transition: border-color .12s, background .12s; }
+.opt:not(:disabled):hover { border-color: var(--accent); background: var(--accent-soft); }
+.opt:disabled { cursor: default; color: var(--ink); }
+.opt .why { font-size: .9rem; color: var(--muted); font-weight: 400; }
+.opt.ok { border-color: var(--good); background: var(--good-soft); }
+.opt.no { border-color: var(--bad); background: var(--bad-soft); }
+.opt.ok .why, .opt.no .why { color: var(--ink); }
+.opt .mark { font-weight: 700; font-size: .85rem; }
+.opt.ok .mark { color: var(--good); }
+.opt.no .mark { color: var(--bad); }
+
+/* free input */
+.answer-line { display: flex; gap: 8px; flex-wrap: wrap; }
+.answer-line input { flex: 1 1 220px; min-width: 0; direction: ltr; text-align: left; font-family: var(--font-mono); font-size: 1rem; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); }
+.answer-line input:focus { border-color: var(--accent); outline: none; }
+input.ok { border-color: var(--good) !important; background: var(--good-soft) !important; }
+input.no { border-color: var(--bad) !important; background: var(--bad-soft) !important; }
+
+/* trace fields */
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; direction: ltr; }
+.field label { font-family: var(--font-mono); font-weight: 600; font-size: .92rem; }
+.field .inp { display: flex; align-items: center; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.field .inp:focus-within { border-color: var(--accent); }
+.field input { border: 0; background: transparent; width: 100%; min-width: 0; padding: 8px 4px 8px 10px; font-family: var(--font-mono); font-size: 1rem; text-transform: uppercase; }
+.field input:focus { outline: none; }
+.field .suffix { padding-right: 10px; color: var(--muted); font-family: var(--font-mono); }
+.field .inp.ok { border-color: var(--good); background: var(--good-soft); }
+.field .inp.no { border-color: var(--bad); background: var(--bad-soft); }
+.field .fix { font-family: var(--font-mono); font-size: .85rem; color: var(--bad); direction: rtl; text-align: right; }
+.field .fix.good { color: var(--good); }
+
+/* feedback */
+.result { border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+.result.ok { background: var(--good-soft); }
+.result.no { background: var(--bad-soft); }
+.result .head { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; }
+.result.ok .head { color: var(--good); }
+.result.no .head { color: var(--bad); }
+.note { font-size: .9rem; background: var(--warn-soft); border-radius: 8px; padding: 6px 10px; }
+
+.steps { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.steps table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+.steps th { text-align: start; font-size: .8rem; color: var(--muted); font-weight: 600; padding: 6px 10px; background: var(--surface-2); }
+.steps td { padding: 6px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+.steps td.c { direction: ltr; text-align: left; font-family: var(--font-mono); white-space: pre; color: var(--code-inline-ink); }
+.steps td.i { color: var(--muted); font-variant-numeric: tabular-nums; width: 2em; }
+
+.nextrow { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+/* exam */
+.checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; }
+.checks label { display: flex; gap: 8px; align-items: center; padding: 4px 0; min-width: 0; }
+.checks input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+.progress { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+.score { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.score .big { font-family: var(--font-display); font-size: 3.4rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.score .big.good { color: var(--good); }
+.score .big.mid { color: var(--warn); }
+.score .big.bad { color: var(--bad); }
+.review { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.review div { display: flex; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: .92rem; align-items: baseline; min-width: 0; }
+.review div:first-child { border-top: 0; }
+.review .m { font-weight: 700; flex: none; width: 1.2em; }
+.review .m.ok { color: var(--good); }
+.review .m.no { color: var(--bad); }
+.review .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.review .tp { color: var(--muted); font-size: .82rem; flex: none; }
+.hist { display: flex; flex-direction: column; gap: 4px; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.hist div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--line); padding-block: 3px; }
+
+.reset { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 16px; }
+
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .grid, .checks { grid-template-columns: minmax(0, 1fr); }
+  .stats { gap: 6px; }
+  .stat { padding: 8px 10px; }
+  .stat b { font-size: 1.2rem; }
+  .card { padding: 14px; }
+  .codebox { font-size: .85rem; }
+  h1 { font-size: 1.35rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div id="app" dir="rtl" lang="he">
+  <header class="top">
+    <div class="wrap">
+      <button class="brand" id="brand" type="button"><span>תרגול אסמבלי</span><span class="chip86">8086</span></button>
+      <nav class="tabs" aria-label="מצב">
+        <button type="button" id="tab-practice" aria-pressed="true">תרגול</button>
+        <button type="button" id="tab-exam" aria-pressed="false">מבחן</button>
+      </nav>
+    </div>
+  </header>
+  <main><div class="wrap" id="view"></div></main>
+</div>
+
+<script>
+/* ---------- data ---------- */
+const TOPICS = [
+  {id:1, name:"מבנה התוכנית", d:"תבנית BASE, DATASEG, CODESEG, exit, כללי כתיבה"},
+  {id:2, name:"משתנים וגדלים", d:"db, dw, dd, טווחים, המרות, Little Endian, dup"},
+  {id:3, name:"ASCII", d:"ספרות, אותיות, '$', המרה בין ספרה לתו"},
+  {id:4, name:"רגיסטרים וזיכרון", d:"ax/ah/al, si, di, ds, כתובת ds:offset"},
+  {id:5, name:"mov וצורות כתובת", d:"מה חוקי, [bx+si], byte ptr, word ptr"},
+  {id:6, name:"חשבון", d:"add, sub, mul, div, imul, idiv, הרחבת סימן"},
+  {id:7, name:"פקודות לוגיות", d:"and, or, xor, not, מסיכות, הצפנה"},
+  {id:8, name:"הזזות", d:"shl, shr, כפל וחילוק בחזקות של 2, cl"},
+  {id:9, name:"פקודות בקרה", d:"cmp, קפיצות, if/else, loop, לולאה בתוך לולאה"},
+  {id:10, name:"קלט ופלט", d:"int 21h, ah=1, ah=2, מעבר שורה"},
+  {id:11, name:"התרגילים שעשיתי", d:"פיבונצ'י, 5 תווים, כפל בחיבור, מטריצת x"}
+];
+const TNAME = Object.fromEntries(TOPICS.map(t => [t.id, t.name]));
+const LV = {1:"קל", 2:"בינוני", 3:"קשה"};
+const TYPES = {mc:"אמריקאית", fix:"השלמת קוד", trace:"מעקב"};
+
+const Q = []; const cnt = {};
+function add(o){ cnt[o.t] = (cnt[o.t]||0) + 1; o.id = o.t + "-" + cnt[o.t]; Q.push(o); }
+
+/* ===== 1. מבנה התוכנית ===== */
+add({t:1, lv:1, type:"mc", q:"מה עושות שתי השורות האלה?", code:`\tmov ax, @data
+\tmov ds, ax`, hint:"חשוב על המילה data ועל הרגיסטר `ds`.", opts:[
+ ["מכניסות ל-`ds` את כתובת סגמנט הנתונים, כדי שנוכל לגשת למשתנים.","נכון. בלי זה `ds` לא מצביע על DATASEG."],
+ ["מאפסות את `ax` ואת `ds`.","לא. `@data` הוא כתובת של סגמנט, לא 0."],
+ ["מגדירות את גודל המחסנית.","לא. את זה עושה `STACK 100h`."],
+ ["מסיימות את התוכנית.","לא. את זה עושות `mov ax, 4c00h` ו-`int 21h`."]]});
+add({t:1, lv:1, type:"mc", q:"איזו שורה מסיימת את הקובץ ואומרת מאיפה התוכנית מתחילה?", hint:"זו השורה האחרונה בקובץ.", opts:[
+ ["`END start`","נכון. `start` הוא ה-label שממנו התוכנית מתחילה."],
+ ["`exit:`","זה רק label. הוא לא מסיים את הקובץ."],
+ ["`int 21h`","זו פסיקה של DOS. היא לא מסמנת סוף קובץ."],
+ ["`CODESEG`","זו תחילת קטע הקוד, לא הסוף."]]});
+add({t:1, lv:1, type:"mc", q:"איפה מגדירים משתנים בתבנית?", hint:"יש קטע מיוחד לנתונים.", opts:[
+ ["אחרי `DATASEG` ולפני `CODESEG`.","נכון. זה קטע הנתונים."],
+ ["אחרי `CODESEG`.","שם כותבים פקודות, לא משתנים."],
+ ["אחרי `END start`.","אחרי `END` האסמבלר מפסיק לקרוא."],
+ ["לפני `IDEAL`.","`IDEAL` בא לפני כל הקוד. משתנים באים ב-DATASEG."]]});
+add({t:1, lv:1, type:"mc", q:"לפי כללי המורה, מה כותבים בשורה הראשונה של הקובץ?", hint:"השורה הראשונה היא לא פקודה.", opts:[
+ ["הערה עם השם באנגלית, למשל `; Dan Cohen`.","נכון."],
+ ["`IDEAL`","`IDEAL` בא מיד אחרי ההערה."],
+ ["הערה עם השם בעברית.","השם באנגלית. בעורך של DOS עברית יוצאת ג'יבריש."],
+ ["שורה ריקה.","אסור שורות ריקות."]]});
+add({t:1, lv:2, type:"fix", q:"השלם את השורה החסרה בתבנית.", code:`IDEAL
+MODEL small
+STACK 100h
+DATASEG
+; --------------------------
+; Your variables here
+; --------------------------
+CODESEG
+start:
+\tmov ax, @data
+\t???
+; --------------------------
+; Your code here
+; --------------------------
+exit:
+\tmov ax, 4c00h
+\tint 21h
+END start`, ans:["mov ds, ax"], show:"mov ds, ax", why:"מעבירים את `@data` מ-`ax` ל-`ds`. אי אפשר להכניס `@data` ישירות ל-`ds`.", hint:"לאיזה רגיסטר סגמנט צריך להגיע `@data`?"});
+add({t:1, lv:2, type:"mc", q:"מה עושה השורה `STACK 100h`?", hint:"שים לב ל-h בסוף.", opts:[
+ ["מקצה מחסנית בגודל `100h` בתים, שזה 256.","נכון. `h` אומר הקסדצימלי."],
+ ["מקצה מחסנית של 100 בתים.","`100h` זה 256, לא 100."],
+ ["אומרת שהתוכנית מתחילה בכתובת `100h`.","לא. זה גודל המחסנית."],
+ ["מגדירה `100h` משתנים.","משתנים מגדירים ב-DATASEG."]]});
+add({t:1, lv:2, type:"mc", q:"מה עושות השורות אחרי `exit:`?", code:`exit:
+\tmov ax, 4c00h
+\tint 21h`, hint:"`ah` מקבל `4Ch`.", opts:[
+ ["מחזירות את השליטה ל-DOS ומסיימות את התוכנית.","נכון. `ah = 4Ch` זה שירות הסיום של `int 21h`."],
+ ["מדפיסות את הערך של `ax`.","הדפסת תו היא `ah = 2`."],
+ ["קופצות חזרה ל-`start`.","אין כאן קפיצה."],
+ ["מאפסות את כל הרגיסטרים.","לא. הן רק מסיימות את התוכנית."]]});
+add({t:1, lv:2, type:"fix", q:"איזו שורה כתובה לפי כללי המורה? (החץ מסמן טאב)", hint:"בדוק הזחה, רווח אחרי פסיק, ומספר הקסה.", opts:[
+ ["`\tmov ax, 0FFh`","נכון. טאב, פסיק ורווח, ו-0 לפני האות."],
+ ["`mov ax, 0FFh`","חסרה הזחה בטאב לפני הפקודה."],
+ ["`\tmov ax,0FFh`","חסר רווח אחרי הפסיק."],
+ ["`\tmov ax, FFh`","בלי 0 בהתחלה, TASM חושב ש-`FFh` הוא שם של משתנה."]]});
+add({t:1, lv:3, type:"mc", q:"כמה הפרות של כללי המורה יש בקוד? (החץ מסמן טאב)", tabs:true, code:`; Dan Levi
+\tmov cx, 5
+\tmyLoop:
+\tmov al,bl
+\tsub al, FFh
+
+\tloop myLoop`, hint:"בדוק labels, פסיקים, מספרים ושורות ריקות.", opts:[
+ ["4","נכון: label עם הזחה, חסר רווח אחרי פסיק, `FFh` בלי 0, ושורה ריקה."],
+ ["2","יש יותר. בדוק גם את ה-label ואת השורה הריקה."],
+ ["3","פספסת אחת. label צמוד לשמאל, ואסור שורה ריקה."],
+ ["5","יש פחות. השורה `loop myLoop` תקינה."]]});
+add({t:1, lv:3, type:"mc", q:"מה יקרה אם נשכח את `mov ds, ax`?", hint:"האם זו שגיאת תחביר?", opts:[
+ ["`ds` לא יצביע על DATASEG, ולכן קריאה מ-`[num]` תביא ערך לא נכון.","נכון. TASM לא יתריע. הבאג יופיע רק בהרצה."],
+ ["TASM יחזיר שגיאה.","זו לא שגיאת תחביר. האסמבלר לא יודע מה תכננת."],
+ ["שום דבר, `ds` מקבל את DATASEG לבד.","בתחילת התוכנית `ds` מצביע על אזור אחר של DOS."],
+ ["המחסנית תקרוס.","המחסנית משתמשת ב-`ss`, לא ב-`ds`."]]});
+add({t:1, lv:3, type:"fix", q:"בשורה המסומנת יש שגיאה. כתוב אותה נכון.", code:`exit:
+\tmov ax, 4C00
+\tint 21h
+END start`, hl:[2], ans:["mov ax, 4c00h"], show:"mov ax, 4c00h", why:"בלי `h` בסוף, TASM קורא את המספר כעשרוני. `4C00` הוא לא מספר עשרוני חוקי.", hint:"איך TASM יודע שמספר הוא הקסדצימלי?"});
+
+/* ===== 2. משתנים וגדלים ===== */
+add({t:2, lv:1, type:"mc", q:"כמה בתים תופס משתנה שמוגדר עם `dw`?", hint:"w = word.", opts:[
+ ["2","נכון. word = 16 ביט = 2 בתים."],
+ ["1","זה `db`."],
+ ["4","זה `dd`."],
+ ["16","16 זה מספר הביטים, לא הבתים."]]});
+add({t:2, lv:1, type:"mc", q:"מה הטווח של בית (byte) בלי סימן?", hint:"8 ביטים, כולם יכולים להיות 1.", opts:[
+ ["`0` עד `0FFh` (0 עד 255)","נכון."],
+ ["`80h` עד `7Fh` (`-128` עד 127)","זה הטווח עם סימן."],
+ ["`0` עד `0FFFFh`","זה הטווח של word."],
+ ["`0` עד `100h`","`100h` זה 256, הוא לא נכנס בבית."]]});
+add({t:2, lv:1, type:"mc", q:"כמה זה `0Ah` בעשרוני?", hint:"A היא הספרה שאחרי 9.", opts:[
+ ["10","נכון. A = 10."],
+ ["16","זה `10h`."],
+ ["11","זה `0Bh`."],
+ ["1","ה-0 בהתחלה רק אומר ל-TASM שזה מספר."]]});
+add({t:2, lv:1, type:"mc", q:"מה מגדירה השורה `arr db 5 dup(3)`?", hint:"המספר לפני `dup` הוא כמה פעמים.", opts:[
+ ["5 בתים, בכל אחד הערך 3.","נכון."],
+ ["3 בתים, בכל אחד הערך 5.","הפוך. 5 זה מספר האיברים, 3 זה הערך."],
+ ["בית אחד עם הערך 53.","`dup` משכפל, הוא לא מחבר ספרות."],
+ ["5 מילים (words) עם הערך 3.","`db` אומר בתים."]]});
+add({t:2, lv:2, type:"mc", q:"כמה זה 200 (עשרוני) בהקסדצימלי?", hint:"כמה פעמים 16 נכנס ב-200?", opts:[
+ ["`0C8h`","נכון. 12×16 + 8 = 200."],
+ ["`200h`","זה 512 בעשרוני."],
+ ["`0C0h`","זה 192."],
+ ["`0D8h`","זה 216."]]});
+add({t:2, lv:2, type:"mc", q:"איך נראה `-1` בבית (byte) עם סימן?", hint:"משלים ל-2: הפוך ביטים והוסף 1.", opts:[
+ ["`0FFh`","נכון. כל 8 הביטים דלוקים."],
+ ["`81h`","זה `-127`."],
+ ["`0FEh`","זה `-2`."],
+ ["`01h`","זה 1 חיובי."]]});
+add({t:2, lv:2, type:"mc", q:"כמה זה `1011b` בהקסדצימלי?", hint:"8 + 0 + 2 + 1.", opts:[
+ ["`0Bh`","נכון. 1011 = 11 = B."],
+ ["`0Dh`","1101 זה D. הפכת את סדר הביטים."],
+ ["`11h`","11 עשרוני הוא `0Bh`, לא `11h`."],
+ ["`1011h`","זה מספר הקסה אחר לגמרי."]]});
+add({t:2, lv:2, type:"trace", q:"`num` מוגדר כ-`num dw 0`. מה יהיה ב-`bl` וב-`bh` בסוף?", code:`\tmov ax, 1234h
+\tmov [num], ax
+\tmov bl, [byte ptr num]
+\tmov bh, [byte ptr num+1]`, hint:"Little Endian: הבית הנמוך נשמר ראשון.", f:[["BL","34"],["BH","12"]], steps:[
+ ["mov ax, 1234h","`AX = 1234h`"],
+ ["mov [num], ax","בזיכרון: `num = 34h`, `num+1 = 12h`"],
+ ["mov bl, [byte ptr num]","`BL = 34h`, הבית הנמוך"],
+ ["mov bh, [byte ptr num+1]","`BH = 12h`, הבית הגבוה"]]});
+add({t:2, lv:3, type:"mc", q:"איזה מספר לא נכנס ב-byte עם סימן?", hint:"הטווח הוא `-128` עד 127.", opts:[
+ ["130","נכון. הוא גדול מ-127."],
+ ["`-128`","זה הגבול התחתון, הוא נכנס (`80h`)."],
+ ["127","זה הגבול העליון (`7Fh`)."],
+ ["`-1`","נכנס. זה `0FFh`."]]});
+add({t:2, lv:3, type:"mc", q:"מה נמצא בבית הראשון של `x dd 12345678h`?", hint:"Little Endian.", opts:[
+ ["`78h`","נכון. הבית הנמוך נשמר ראשון."],
+ ["`12h`","זה הבית האחרון בזיכרון."],
+ ["`1234h`","בית אחד הוא 2 ספרות הקסה."],
+ ["`56h`","זה הבית השני."]]});
+add({t:2, lv:3, type:"trace", q:"מה יהיה ב-`al` וב-`ah` בסוף?", code:`DATASEG
+\tarr dw 3 dup(0102h)
+CODESEG
+\tmov bx, offset arr
+\tmov al, [bx+3]
+\tmov ah, [bx+4]`, hint:"כתוב את 6 הבתים בזיכרון לפי הסדר.", f:[["AL","01"],["AH","02"]], steps:[
+ ["arr dw 3 dup(0102h)","בזיכרון: `02 01 02 01 02 01`"],
+ ["mov bx, offset arr","`BX` = הכתובת של `arr`"],
+ ["mov al, [bx+3]","בית מספר 3 הוא `01h`"],
+ ["mov ah, [bx+4]","בית מספר 4 הוא `02h`"]], why:"כל word נשמר הפוך: קודם `02`, אחר כך `01`."});
+
+/* ===== 3. ASCII ===== */
+add({t:3, lv:1, type:"mc", q:"מה קוד ה-ASCII של התו `'0'`?", hint:"הספרות מתחילות ב-3.", opts:[
+ ["`30h`","נכון. `'0'` עד `'9'` הם `30h` עד `39h`."],
+ ["`0`","0 הוא המספר. התו `'0'` הוא `30h`."],
+ ["`48h`","48 עשרוני הוא `30h`. אבל `48h` זה 72."],
+ ["`0Ah`","זה הקוד של ירידת שורה."]]});
+add({t:3, lv:1, type:"mc", q:"מה קוד ה-ASCII של `'A'`?", hint:"65 בעשרוני.", opts:[
+ ["`41h`","נכון. 65 = `41h`."],
+ ["`61h`","זה `'a'` הקטנה."],
+ ["`65h`","65 עשרוני הוא `41h`. `65h` זה `'e'`."],
+ ["`01h`","האותיות מתחילות ב-`41h`."]]});
+add({t:3, lv:1, type:"mc", q:"איזה תו הוא `24h`?", hint:"התו שמסמן סוף מחרוזת.", opts:[
+ ["`'$'`","נכון."],
+ ["`'0'`","`'0'` הוא `30h`."],
+ ["רווח","רווח הוא `20h`."],
+ ["`'A'`","`'A'` הוא `41h`."]]});
+add({t:3, lv:2, type:"fix", q:"ב-`al` יש ספרה בין 0 ל-9 (כמספר). איזו שורה הופכת אותה לתו שאפשר להדפיס?", code:`\t???
+\tmov dl, al
+\tmov ah, 2
+\tint 21h`, hint:"כמה צריך להוסיף כדי להגיע ל-`'0'`?", opts:[
+ ["`add al, '0'`","נכון. מוסיפים `30h` ומקבלים את קוד התו."],
+ ["`sub al, '0'`","זה הכיוון ההפוך: מתו למספר."],
+ ["`add al, 0`","זה לא משנה כלום."],
+ ["`add al, 'A'`","זה ייתן אות, לא ספרה."]]});
+add({t:3, lv:2, type:"trace", q:"מה יהיה ב-`al` וב-`bl` בסוף?", code:`\tmov al, '7'
+\tsub al, 30h
+\tmov bl, 'a'
+\tsub bl, 20h`, hint:"`'7'` = `37h`, `'a'` = `61h`.", f:[["AL","07"],["BL","41"]], steps:[
+ ["mov al, '7'","`AL = 37h`"],
+ ["sub al, 30h","`AL = 07h`, המספר 7"],
+ ["mov bl, 'a'","`BL = 61h`"],
+ ["sub bl, 20h","`BL = 41h`, שזה `'A'`"]]});
+add({t:3, lv:2, type:"mc", q:"מה ההפרש בין `'a'` ל-`'A'`?", hint:"`61h` פחות `41h`.", opts:[
+ ["`20h` (32)","נכון."],
+ ["`1Ah` (26)","26 זה מספר האותיות באנגלית."],
+ ["`10h`","`61h - 41h` זה `20h`."],
+ ["1","האותיות הגדולות והקטנות לא צמודות."]]});
+add({t:3, lv:3, type:"fix", q:"המשתמש מקליד אות קטנה. השלם שורה כך שתודפס האות הגדולה.", code:`\tmov ah, 1
+\tint 21h
+\t???
+\tmov dl, al
+\tmov ah, 2
+\tint 21h`, ans:["sub al, 20h","sub al, 'a'-'A'","and al, 0dfh","xor al, 20h"], show:"sub al, 20h", why:"אות קטנה גדולה ב-`20h` מהגדולה שלה. אפשר גם `and al, 0DFh`, שמכבה את ביט 5.", hint:"מה ההפרש בין `'a'` ל-`'A'`?"});
+add({t:3, lv:3, type:"trace", q:"מה יהיה ב-`al` בסוף?", code:`\tmov al, '3'
+\tmov bl, '4'
+\tadd al, bl`, hint:"מחברים קודי ASCII, לא מספרים.", f:[["AL","67"]], steps:[
+ ["mov al, '3'","`AL = 33h`"],
+ ["mov bl, '4'","`BL = 34h`"],
+ ["add al, bl","`AL = 33h + 34h = 67h`"]], why:"`67h` הוא `'g'`, לא `'7'`. צריך קודם להוריד `'0'` משני המספרים."});
+add({t:3, lv:3, type:"mc", q:"המשתמש הקליד `9`. מה יהיה ב-`al` בסוף?", code:`\tmov ah, 1
+\tint 21h
+\tsub al, '0'
+\tadd al, al`, hint:"9 + 9 = 18. עכשיו בהקסה.", opts:[
+ ["`12h`","נכון. 18 = `12h`."],
+ ["`18h`","18 עשרוני הוא `12h`."],
+ ["`72h`","זה בלי `sub`: `39h + 39h`."],
+ ["`09h`","שכחת את `add al, al`."]]});
+
+/* ===== 4. רגיסטרים וזיכרון ===== */
+add({t:4, lv:1, type:"mc", q:"`ax = 1234h`. מה יש ב-`ah`?", hint:"h = high.", opts:[
+ ["`12h`","נכון. `ah` הוא הבית הגבוה."],
+ ["`34h`","זה `al`, הבית הנמוך."],
+ ["`1234h`","זה כל `ax`. `ah` הוא רק 8 ביט."],
+ ["`0`","`ah` הוא חלק מ-`ax`, לא רגיסטר נפרד."]]});
+add({t:4, lv:1, type:"mc", q:"כמה ביטים יש ב-`al`?", hint:"חצי של `ax`.", opts:[
+ ["8","נכון."],
+ ["16","זה `ax`."],
+ ["4","זה חצי בית (nibble)."],
+ ["32","ב-8086 אין רגיסטרים של 32 ביט."]]});
+add({t:4, lv:1, type:"mc", q:"איזה רגיסטר מחזיק את הסגמנט של המשתנים?", hint:"D = Data.", opts:[
+ ["`ds`","נכון. Data Segment."],
+ ["`cs`","זה סגמנט הקוד."],
+ ["`si`","זה רגיסטר אינדקס."],
+ ["`ax`","`ax` הוא רגיסטר כללי."]]});
+add({t:4, lv:2, type:"trace", q:"מה יהיה ב-`ax` וב-`bx` בסוף?", code:`\tmov ax, 0ABCDh
+\tmov bl, ah
+\tmov bh, al`, hint:"`ah = 0ABh`, `al = 0CDh`.", f:[["AX","ABCD"],["BX","CDAB"]], steps:[
+ ["mov ax, 0ABCDh","`AX = ABCDh`: `AH = ABh`, `AL = CDh`"],
+ ["mov bl, ah","`BL = ABh`"],
+ ["mov bh, al","`BH = CDh`, ולכן `BX = CDABh`"]]});
+add({t:4, lv:2, type:"mc", q:"לאיזה רגיסטר אין חצאים של 8 ביט?", hint:"רגיסטרי אינדקס.", opts:[
+ ["`si`","נכון. גם ל-`di` אין."],
+ ["`bx`","יש: `bh` ו-`bl`."],
+ ["`cx`","יש: `ch` ו-`cl`."],
+ ["`dx`","יש: `dh` ו-`dl`."]]});
+add({t:4, lv:2, type:"mc", q:"`mov al, 5` ואז `mov ah, 3`. מה יש ב-`ax`?", hint:"`ah` הוא החלק השמאלי.", opts:[
+ ["`0305h`","נכון."],
+ ["`0503h`","הפוך. `ah` הוא הבית הגבוה."],
+ ["`0008h`","החצאים לא מתחברים."],
+ ["`0035h`","כל חצי הוא 2 ספרות הקסה."]]});
+add({t:4, lv:3, type:"mc", q:"`ds = 1000h` וה-offset הוא `0020h`. מה הכתובת בזיכרון?", hint:"מכפילים את הסגמנט ב-16.", opts:[
+ ["`10020h`","נכון. `ds` כפול 16 (מוסיפים 0) ועוד ה-offset."],
+ ["`1020h`","צריך קודם להכפיל את `ds` ב-16."],
+ ["`10200h`","הכפלת את ה-offset במקום את `ds`."],
+ ["`1000h`","שכחת להוסיף את ה-offset."]]});
+add({t:4, lv:3, type:"trace", q:"מה יהיה ב-`ax` וב-`dx` בסוף?", code:`\tmov ax, 1234h
+\tmov al, 0
+\tmov dx, ax
+\tmov dh, 0FFh`, hint:"שינוי של חצי משנה רק את החצי.", f:[["AX","1200"],["DX","FF00"]], steps:[
+ ["mov ax, 1234h","`AX = 1234h`"],
+ ["mov al, 0","רק הבית הנמוך: `AX = 1200h`"],
+ ["mov dx, ax","`DX = 1200h`"],
+ ["mov dh, 0FFh","רק הבית הגבוה: `DX = FF00h`"]]});
+add({t:4, lv:3, type:"mc", q:"בשורה `mov al, [si]`, מאיפה נקרא הבית?", hint:"מה אומרים הסוגריים?", opts:[
+ ["מהכתובת `ds:si` בזיכרון.","נכון. סוגריים = זיכרון, בסגמנט `ds`."],
+ ["מהרגיסטר `si` עצמו.","הסוגריים אומרים: לך לכתובת ש-`si` מצביע עליה."],
+ ["מהכתובת `cs:si`.","משתנים נמצאים בסגמנט `ds`, לא `cs`."],
+ ["מהמחסנית.","המחסנית היא `ss`."]]});
+
+/* ===== 5. mov וצורות כתובת ===== */
+add({t:5, lv:1, type:"mc", q:"איזו פקודה חוקית?", hint:"בדוק גדלים ואת סוג האופרנדים.", opts:[
+ ["`mov ax, bx`","נכון. שני רגיסטרים של 16 ביט."],
+ ["`mov ax, bl`","גדלים שונים: 16 ו-8 ביט."],
+ ["`mov [var1], [var2]`","אסור זיכרון לזיכרון."],
+ ["`mov 5, ax`","אי אפשר לכתוב לתוך קבוע."]]});
+add({t:5, lv:1, type:"mc", q:"למה `mov ax, bl` לא חוקי?", hint:"כמה ביטים בכל אחד?", opts:[
+ ["`ax` הוא 16 ביט ו-`bl` הוא 8 ביט.","נכון. שני האופרנדים חייבים להיות באותו גודל."],
+ ["`bl` הוא לא רגיסטר כללי.","`bl` הוא חצי של `bx`, רגיסטר כללי."],
+ ["אסור להעתיק בין רגיסטרים.","מותר, אם הם באותו גודל."],
+ ["חסר `byte ptr`.","`ptr` שייך לזיכרון, לא לרגיסטרים."]]});
+add({t:5, lv:1, type:"fix", q:"`mov [var1], [var2]` לא חוקי (שניהם `db`). מה התיקון?", hint:"צריך תחנת ביניים.", opts:[
+ ["`mov al, [var2]` ואז `mov [var1], al`","נכון. עוברים דרך רגיסטר."],
+ ["`mov [var1], offset var2`","זה מעתיק את הכתובת של `var2`, לא את הערך."],
+ ["`mov [byte ptr var1], [var2]`","עדיין זיכרון לזיכרון."],
+ ["`mov [var2], [var1]`","הפכת את הכיוון, וזה עדיין אסור."]]});
+add({t:5, lv:2, type:"mc", q:"איזו כתובת לא חוקית ב-8086?", hint:"רק 4 רגיסטרים מותרים בתוך סוגריים.", opts:[
+ ["`[ax]`","נכון. `ax` לא יכול לשמש ככתובת."],
+ ["`[bx]`","חוקי."],
+ ["`[si]`","חוקי."],
+ ["`[bx+di+2]`","חוקי: בסיס, אינדקס וקבוע."]]});
+add({t:5, lv:2, type:"fix", q:"השורה `mov [bx], 5` נותנת שגיאה. רוצים לשים 5 בבית אחד. מה התיקון?", hint:"TASM לא יודע כמה בתים לכתוב.", opts:[
+ ["`mov [byte ptr bx], 5`","נכון. עכשיו TASM יודע שזה בית."],
+ ["`mov [bx], 5h`","זה לא פותר את בעיית הגודל."],
+ ["`mov [word ptr bx], 5`","זה כותב 2 בתים, לא בית אחד."],
+ ["`mov bx, 5`","זה משנה את `bx` עצמו, לא את הזיכרון."]]});
+add({t:5, lv:2, type:"trace", q:"מה יהיה ב-`al` וב-`ah` בסוף?", code:`DATASEG
+\tarr db 10h, 20h, 30h, 40h
+CODESEG
+\tmov bx, offset arr
+\tmov si, 2
+\tmov al, [bx+si]
+\tmov ah, [bx+1]`, hint:"האינדקס מתחיל מ-0.", f:[["AL","30"],["AH","20"]], steps:[
+ ["mov bx, offset arr","`BX` = הכתובת של `arr`"],
+ ["mov si, 2","`SI = 0002h`"],
+ ["mov al, [bx+si]","`arr[2] = 30h`"],
+ ["mov ah, [bx+1]","`arr[1] = 20h`"]]});
+add({t:5, lv:3, type:"mc", q:"למה `[bx+dx]` לא חוקי?", hint:"אילו רגיסטרים מותרים בסוגריים?", opts:[
+ ["בתוך סוגריים מותרים רק `bx`, `bp`, `si` ו-`di`.","נכון. `dx` לא ביניהם."],
+ ["צריך לכתוב `[dx+bx]`.","הסדר לא משנה. `dx` אסור בכל מקרה."],
+ ["חסר `byte ptr`.","הבעיה היא ב-`dx`, לא בגודל."],
+ ["`dx` הוא 8 ביט.","`dx` הוא 16 ביט."]]});
+add({t:5, lv:3, type:"trace", q:"מה יהיה ב-`ax` בסוף?", code:`DATASEG
+\tarr dw 1111h, 2222h, 3333h
+CODESEG
+\tmov bx, offset arr
+\tmov di, 2
+\tmov ax, [bx+di+2]`, hint:"כל איבר הוא 2 בתים.", f:[["AX","3333"]], steps:[
+ ["mov bx, offset arr","`BX` = הכתובת של `arr`"],
+ ["mov di, 2","`DI = 0002h`"],
+ ["mov ax, [bx+di+2]","בית 4 מתחילת המערך = האיבר השלישי: `AX = 3333h`"]], why:"ב-`dw` כל איבר תופס 2 בתים: 0, 2, 4. לכן בית 4 הוא האיבר השלישי."});
+add({t:5, lv:3, type:"fix", q:"רוצים לשים 7 בבית אחד בכתובת `bx+si`. השורה המסומנת לא עוברת. כתוב אותה נכון.", code:`\tmov bx, offset arr
+\tmov si, 3
+\tmov [bx+si], 7`, hl:[3], ans:["mov [byte ptr bx+si], 7","mov [byte ptr si+bx], 7"], show:"mov [byte ptr bx+si], 7", why:"עם רגיסטרים בסוגריים TASM לא יודע אם לכתוב בית או מילה. `byte ptr` אומר לו.", hint:"חסר גודל."});
+
+/* ===== 6. חשבון ===== */
+add({t:6, lv:1, type:"trace", q:"מה יהיה ב-`al` בסוף?", code:`\tmov al, 5
+\tadd al, 3
+\tdec al
+\tinc al
+\tinc al`, hint:"צעד אחר צעד.", f:[["AL","09"]], steps:[
+ ["mov al, 5","`AL = 05h`"],
+ ["add al, 3","`AL = 08h`"],
+ ["dec al","`AL = 07h`"],
+ ["inc al","`AL = 08h`"],
+ ["inc al","`AL = 09h`"]]});
+add({t:6, lv:1, type:"mc", q:"מה עושה `sub ax, bx`?", hint:"התוצאה נשמרת באופרנד הראשון.", opts:[
+ ["`ax = ax - bx`","נכון."],
+ ["`bx = bx - ax`","הפוך. התוצאה ב-`ax`."],
+ ["`ax = bx - ax`","הסדר הוא `ax` פחות `bx`."],
+ ["משווה בלי לשנות","זה `cmp`."]]});
+add({t:6, lv:1, type:"mc", q:"`mul bl` — איפה התוצאה?", hint:"8 ביט כפול 8 ביט יכול להגיע ל-16 ביט.", opts:[
+ ["ב-`ax`","נכון. `al` כפול `bl`, התוצאה ב-`ax`."],
+ ["ב-`bl`","`mul` לא משנה את האופרנד."],
+ ["ב-`dx:ax`","זה בכפל של 16 ביט, למשל `mul bx`."],
+ ["רק ב-`al`","התוצאה יכולה להיות עד 16 ביט."]]});
+add({t:6, lv:1, type:"mc", q:"מה ההבדל בין `mul` ל-`imul`?", hint:"i = integer עם סימן.", opts:[
+ ["`imul` מתייחס למספרים כמספרים עם סימן.","נכון."],
+ ["`imul` כופל רק ב-2.","זו לא הזזה."],
+ ["`mul` עובד רק ב-16 ביט.","שתיהן עובדות ב-8 וב-16 ביט."],
+ ["אין הבדל.","יש. `0FFh` הוא 255 ב-`mul` ו-`-1` ב-`imul`."]]});
+add({t:6, lv:2, type:"mc", q:"`div bl` — איפה המנה ואיפה השארית?", hint:"המחולק הוא `ax`.", opts:[
+ ["מנה ב-`al`, שארית ב-`ah`","נכון."],
+ ["מנה ב-`ah`, שארית ב-`al`","הפוך."],
+ ["מנה ב-`ax`, שארית ב-`dx`","זה `div bx`, חילוק של 16 ביט."],
+ ["מנה ב-`bl`","`bl` הוא רק המחלק."]]});
+add({t:6, lv:2, type:"trace", q:"מה יהיה ב-`al` וב-`ah` בסוף?", code:`\tmov ax, 17
+\tmov bl, 5
+\tdiv bl`, hint:"17 לחלק ל-5.", f:[["AL","03"],["AH","02"]], steps:[
+ ["mov ax, 17","`AX = 0011h`"],
+ ["mov bl, 5","`BL = 05h`"],
+ ["div bl","17 ÷ 5 = 3, שארית 2: `AL = 03h`, `AH = 02h`"]]});
+add({t:6, lv:2, type:"trace", q:"מה יהיה ב-`al` בסוף?", code:`\tmov al, 0F0h
+\tmov bl, 20h
+\tadd al, bl`, hint:"`al` מחזיק רק 8 ביט.", f:[["AL","10"]], steps:[
+ ["mov al, 0F0h","`AL = F0h` (240)"],
+ ["mov bl, 20h","`BL = 20h` (32)"],
+ ["add al, bl","240 + 32 = 272 = `110h`. נשאר רק `10h`, ו-CF = 1"]], why:"התוצאה גולשת מעל 255. ה-1 הגבוה נעלם."});
+add({t:6, lv:3, type:"fix", q:"החילוק נותן תוצאה לא נכונה, ולפעמים קורס. השלם את השורה החסרה.", code:`\tmov ax, 1000
+\tmov bx, 10
+\t???
+\tdiv bx`, ans:["mov dx, 0","xor dx, dx","sub dx, dx","and dx, 0"], show:"mov dx, 0", why:"`div bx` מחלק את `dx:ax`. אם יש זבל ב-`dx`, המחולק ענק והמנה לא נכנסת ב-`ax`.", hint:"מה המחולק ב-`div bx`?"});
+add({t:6, lv:3, type:"trace", q:"`0F6h` זה `-10`. מה יהיה ב-`al` וב-`ah` בסוף?", code:`\tmov al, 0F6h
+\tmov ah, 0FFh
+\tmov bl, 2
+\tidiv bl`, hint:"`-10` לחלק ל-2.", f:[["AL","FB"],["AH","00"]], steps:[
+ ["mov al, 0F6h","`AL = F6h` (`-10`)"],
+ ["mov ah, 0FFh","הרחבת סימן: `AX = FFF6h`, גם זה `-10`"],
+ ["mov bl, 2","`BL = 02h`"],
+ ["idiv bl","`-10 ÷ 2 = -5`: `AL = FBh`, שארית `AH = 00h`"]]});
+add({t:6, lv:3, type:"trace", q:"מה יהיה ב-`dx` וב-`ax` בסוף?", code:`\tmov ax, 1000h
+\tmov bx, 20h
+\tmul bx`, hint:"כפל של 16 ביט: התוצאה ב-`dx:ax`.", f:[["DX","0002"],["AX","0000"]], steps:[
+ ["mov ax, 1000h","`AX = 1000h`"],
+ ["mov bx, 20h","`BX = 0020h`"],
+ ["mul bx","`1000h × 20h = 20000h`: `DX = 0002h`, `AX = 0000h`"]]});
+add({t:6, lv:3, type:"mc", q:"ב-`al` יש `0F6h` (`-10`). למה לפני `idiv bl` כותבים `mov ah, 0FFh` ולא `mov ah, 0`?", hint:"מה יהיה ב-`ax` בכל מקרה?", opts:[
+ ["כי אז `ax = 0FFF6h`, שזה `-10` גם ב-16 ביט.","נכון. זו הרחבת סימן ידנית."],
+ ["כי `idiv` דורש ש-`ah` לא יהיה 0.","לא. `ah` צריך להיות העתק של ביט הסימן."],
+ ["כי `0FFh` מאפס את השארית.","השארית נכתבת רק אחרי החילוק."],
+ ["אין הבדל, שתיהן עובדות.","עם `mov ah, 0` נקבל `00F6h` = 246, מספר חיובי."]]});
+
+/* ===== 7. פקודות לוגיות ===== */
+add({t:7, lv:1, type:"trace", q:"מה יהיה ב-`al` בסוף?", code:`\tmov al, 0Fh
+\tand al, 3Ch`, hint:"כתוב בבינארי: 00001111 ו-00111100.", f:[["AL","0C"]], steps:[
+ ["mov al, 0Fh","`AL = 00001111b`"],
+ ["and al, 3Ch","`00001111 AND 00111100 = 00001100` = `0Ch`"]]});
+add({t:7, lv:1, type:"mc", q:"מה יהיה ב-`ax` אחרי `xor ax, ax`?", hint:"מה זה ביט XOR עצמו?", opts:[
+ ["`0`","נכון. מספר XOR עצמו תמיד 0."],
+ ["`0FFFFh`","זה `not` על 0."],
+ ["`ax` לא משתנה","`xor` משנה את האופרנד הראשון."],
+ ["`1`","כל ביט XOR עצמו נותן 0."]]});
+add({t:7, lv:1, type:"mc", q:"`al = 0F0h`. מה יהיה ב-`al` אחרי `not al`?", hint:"כל ביט מתהפך.", opts:[
+ ["`0Fh`","נכון. 11110000 הופך ל-00001111."],
+ ["`0F0h`","`not` משנה את כל הביטים."],
+ ["`10h`","זה `neg`, לא `not`."],
+ ["`0`","רק `and` עם 0 נותן 0."]]});
+add({t:7, lv:2, type:"mc", q:"איך בודקים אם `al` מתחלק ב-4?", hint:"מספר מתחלק ב-4 כששני הביטים הנמוכים 0.", opts:[
+ ["`and al, 3`, ואם התוצאה 0 הוא מתחלק.","נכון. 3 = 00000011, מסיכה לשני הביטים הנמוכים."],
+ ["`and al, 4`, ואם התוצאה 0 הוא מתחלק.","זה בודק רק את ביט 2."],
+ ["`or al, 3`, ואם התוצאה 0 הוא מתחלק.","`or` עם 3 אף פעם לא נותן 0."],
+ ["`and al, 0FCh`, ואם התוצאה 0 הוא מתחלק.","זה בודק את הביטים הגבוהים."]]});
+add({t:7, lv:2, type:"fix", q:"רוצים להדליק את ביט 7 של `al`, בלי לשנות את שאר הביטים. איזו שורה?", hint:"איזו פעולה עם 1 תמיד נותנת 1?", opts:[
+ ["`or al, 80h`","נכון. `or` עם 1 מדליק, עם 0 לא משנה."],
+ ["`and al, 80h`","זה מכבה את כל השאר."],
+ ["`xor al, 80h`","אם הביט כבר דלוק, זה יכבה אותו."],
+ ["`mov al, 80h`","זה מוחק את כל הערך."]]});
+add({t:7, lv:2, type:"trace", q:"מה יהיה ב-`al` בסוף?", code:`\tmov al, 0B5h
+\tand al, 0F0h
+\tor al, 03h`, hint:"`and` עם `0F0h` משאיר רק את הספרה השמאלית.", f:[["AL","B3"]], steps:[
+ ["mov al, 0B5h","`AL = B5h`"],
+ ["and al, 0F0h","`AL = B0h`"],
+ ["or al, 03h","`AL = B3h`"]]});
+add({t:7, lv:3, type:"trace", q:"מה יהיה ב-`al` וב-`bl` בסוף?", code:`\tmov al, 'A'
+\txor al, 20h
+\tmov bl, al
+\txor bl, 20h`, hint:"`'A'` = `41h`. XOR פעמיים עם אותו מפתח מחזיר למקור.", f:[["AL","61"],["BL","41"]], steps:[
+ ["mov al, 'A'","`AL = 41h`"],
+ ["xor al, 20h","`AL = 61h` (`'a'`), הצפנה"],
+ ["mov bl, al","`BL = 61h`"],
+ ["xor bl, 20h","`BL = 41h`, פענוח חזרה ל-`'A'`"]]});
+add({t:7, lv:3, type:"fix", q:"השלם שורה שמכבה את ביט 0 של `al` ולא משנה את השאר.", code:`\tmov ah, 1
+\tint 21h
+\t???`, ans:["and al, 0feh"], show:"and al, 0FEh", why:"`0FEh` = 11111110. ביט 0 נכבה, השאר נשארים. בלי ה-0 בהתחלה TASM לא יזהה מספר.", hint:"מסיכה עם 0 רק במקום של ביט 0."});
+add({t:7, lv:3, type:"mc", q:"`al = 6Ch`. מה יהיה ב-`al` אחרי `xor al, 0FFh`?", hint:"XOR עם 1 הופך ביט.", opts:[
+ ["`93h`","נכון. זה כמו `not`: 01101100 הופך ל-10010011."],
+ ["`6Ch`","XOR עם `0FFh` משנה את כל הביטים."],
+ ["`94h`","זה `neg`. XOR נותן `93h`."],
+ ["`0FFh`","זה `or` עם `0FFh`."]]});
+
+/* ===== 8. הזזות ===== */
+add({t:8, lv:1, type:"mc", q:"`shl al, 1` שווה ל:", hint:"כל ביט עובר מקום אחד שמאלה.", opts:[
+ ["כפל ב-2","נכון."],
+ ["חילוק ב-2","זה `shr`."],
+ ["הוספת 1","זה `inc`."],
+ ["כפל ב-10","הזזה כופלת רק בחזקות של 2."]]});
+add({t:8, lv:1, type:"trace", q:"מה יהיה ב-`al` בסוף?", code:`\tmov al, 6
+\tshl al, 1
+\tshl al, 1`, hint:"6 × 4 = 24.", f:[["AL","18"]], steps:[
+ ["mov al, 6","`AL = 06h`"],
+ ["shl al, 1","`AL = 0Ch` (12)"],
+ ["shl al, 1","`AL = 18h` (24)"]]});
+add({t:8, lv:1, type:"mc", q:"איך מזיזים את `al` שמאלה ב-3 ב-8086?", hint:"ב-8086 מזיזים ב-1 או בעזרת רגיסטר אחד מסוים.", opts:[
+ ["`mov cl, 3` ואז `shl al, cl`","נכון."],
+ ["`shl al, 3`","ב-8086 אסור קבוע שהוא לא 1."],
+ ["`mov bl, 3` ואז `shl al, bl`","רק `cl` מותר."],
+ ["`shl 3, al`","האופרנד הראשון הוא מה שמזיזים."]]});
+add({t:8, lv:2, type:"trace", q:"מה יהיה ב-`ax` בסוף?", code:`\tmov ax, 100
+\tshr ax, 1
+\tshr ax, 1`, hint:"100 ÷ 4.", f:[["AX","0019"]], steps:[
+ ["mov ax, 100","`AX = 0064h`"],
+ ["shr ax, 1","`AX = 0032h` (50)"],
+ ["shr ax, 1","`AX = 0019h` (25)"]]});
+add({t:8, lv:2, type:"fix", q:"רוצים לחלק את `ax` ב-8 בעזרת הזזה. השלם.", code:`\t???
+\tshr ax, cl`, ans:["mov cl, 3"], show:"mov cl, 3", why:"8 = 2³, לכן מזיזים ימינה ב-3. ב-8086 שמים את המספר ב-`cl`.", hint:"8 הוא 2 בחזקת כמה?"});
+add({t:8, lv:2, type:"trace", q:"מה יהיה ב-`al` בסוף?", code:`\tmov al, 0C1h
+\tshl al, 1`, hint:"`0C1h` = 11000001.", f:[["AL","82"]], steps:[
+ ["mov al, 0C1h","`AL = 11000001b`"],
+ ["shl al, 1","`AL = 10000010b` = `82h`. הביט השמאלי יצא ל-CF"]]});
+add({t:8, lv:3, type:"trace", q:"הקוד כופל ב-10 בעזרת הזזות. מה יהיה ב-`ax` וב-`bx` בסוף?", code:`\tmov ax, 7
+\tmov bx, ax
+\tshl ax, 1
+\tshl ax, 1
+\tshl ax, 1
+\tshl bx, 1
+\tadd ax, bx`, hint:"7×8 + 7×2.", f:[["AX","0046"],["BX","000E"]], steps:[
+ ["mov ax, 7","`AX = 0007h`"],
+ ["mov bx, ax","`BX = 0007h`"],
+ ["shl ax, 1 (×3)","`AX = 0038h` (56)"],
+ ["shl bx, 1","`BX = 000Eh` (14)"],
+ ["add ax, bx","`AX = 0046h` (70)"]]});
+add({t:8, lv:3, type:"mc", q:"`al = 0F6h` (`-10`). למה `shr al, 1` לא נותן `-5`?", hint:"מה נכנס משמאל?", opts:[
+ ["`shr` מכניס 0 משמאל, ולכן יוצא `7Bh` (123), חיובי.","נכון. ביט הסימן נמחק."],
+ ["`shr` מזיז שמאלה.","`shr` מזיז ימינה."],
+ ["`shr` עובד רק על `ax`.","הוא עובד על כל רגיסטר."],
+ ["הוא כן נותן `-5`.","11110110 הופך ל-01111011 = `7Bh`."]]});
+add({t:8, lv:3, type:"mc", q:"מה יהיה ב-`ax` בסוף?", code:`\tmov ax, 0ABCDh
+\tmov cl, 4
+\tshl ax, cl`, hint:"4 ביטים = ספרת הקסה אחת.", opts:[
+ ["`0BCD0h`","נכון. ספרה אחת שמאלה, ה-A נופל."],
+ ["`0ABCh`","זו הזזה ימינה."],
+ ["`0ABCD0h`","לא נכנס ב-16 ביט."],
+ ["`0DCBAh`","הזזה לא הופכת את הסדר."]]});
+
+/* ===== 9. פקודות בקרה ===== */
+add({t:9, lv:1, type:"mc", q:"מה עושה `cmp al, 5`?", hint:"היא לא משנה את `al`.", opts:[
+ ["מחסרת 5 מ-`al` רק בשביל הדגלים. `al` לא משתנה.","נכון."],
+ ["מכניסה 5 ל-`al`.","זה `mov`."],
+ ["מחסרת 5 מ-`al` ושומרת את התוצאה.","זה `sub`."],
+ ["קופצת אם `al = 5`.","`cmp` לא קופצת. אחריה כותבים `je`."]]});
+add({t:9, lv:1, type:"mc", q:"איזו קפיצה קופצת אם שני הערכים שווים?", hint:"E = Equal.", opts:[
+ ["`je`","נכון."],
+ ["`jne`","זה אם לא שווים."],
+ ["`ja`","זה אם גדול (בלי סימן)."],
+ ["`jmp`","זו קפיצה תמיד."]]});
+add({t:9, lv:1, type:"mc", q:"`loop` מוריד 1 מאיזה רגיסטר?", hint:"C = Counter.", opts:[
+ ["`cx`","נכון. הוא מוריד 1 וקופץ אם `cx` לא 0."],
+ ["`ax`","`loop` משתמש רק ב-`cx`."],
+ ["`cl`","`loop` משתמש בכל `cx`, 16 ביט."],
+ ["`bx`","לא."]]});
+add({t:9, lv:2, type:"mc", q:"איזו קפיצה תתבצע אחרי הקוד?", code:`\tmov al, 0FFh
+\tmov bl, 1
+\tcmp al, bl`, hint:"`0FFh` הוא 255 בלי סימן, ו-`-1` עם סימן.", opts:[
+ ["`ja` כן, `jg` לא.","נכון. בלי סימן 255 > 1. עם סימן `-1` < 1."],
+ ["שתיהן.","עם סימן `0FFh` הוא `-1`, קטן מ-1."],
+ ["`jg` כן, `ja` לא.","הפוך."],
+ ["אף אחת.","בלי סימן 255 גדול מ-1."]]});
+add({t:9, lv:2, type:"trace", q:"מה יהיה ב-`ax` וב-`cx` בסוף?", code:`\tmov ax, 0
+\tmov cx, 5
+addLoop:
+\tadd ax, 3
+\tloop addLoop`, hint:"הלולאה רצה 5 פעמים.", f:[["AX","000F"],["CX","0000"]], steps:[
+ ["mov ax, 0","`AX = 0000h`"],
+ ["mov cx, 5","`CX = 0005h`"],
+ ["add ax, 3 / loop","5 סיבובים: `AX` = 3, 6, 9, 12, 15"],
+ ["(סוף)","`AX = 000Fh`, `CX = 0000h`"]]});
+add({t:9, lv:2, type:"fix", q:"אם `al` לא 0, `bl` צריך להיות 1. כרגע `bl` תמיד יוצא 0. השלם את השורה.", code:`\tcmp al, 0
+\tje isZero
+\tmov bl, 1
+\t???
+isZero:
+\tmov bl, 0
+endIf:`, ans:["jmp endIf"], show:"jmp endIf", why:"בלי `jmp`, אחרי `mov bl, 1` הקוד ממשיך ל-`isZero` ודורס את `bl`.", hint:"צריך לדלג על המסלול השני."});
+add({t:9, lv:2, type:"mc", q:"`cmp al, 10` ואז `jbe small`. מתי קופצים?", hint:"b = below, e = equal.", opts:[
+ ["כש-`al` קטן או שווה ל-10 (בלי סימן).","נכון."],
+ ["רק כש-`al` קטן מ-10.","זה `jb`."],
+ ["כש-`al` גדול או שווה ל-10.","זה `jae`."],
+ ["כש-`al` קטן או שווה ל-10, עם סימן.","עם סימן זה `jle`."]]});
+add({t:9, lv:2, type:"mc", q:"בתוכנית יש שתי לולאות, ולשתיהן קראת `myLoop`. מה יקרה?", hint:"label הוא שם של כתובת אחת.", opts:[
+ ["TASM יחזיר שגיאה. אסור שני labels באותו שם.","נכון. תן שמות שונים, כמו `rowLoop` ו-`colLoop`."],
+ ["הקפיצה תלך ל-label הקרוב.","אין דבר כזה. כל label חייב להיות ייחודי."],
+ ["השני ידרוס את הראשון, והכול יעבוד.","TASM לא מאפשר את זה."],
+ ["זה עובד אם הלולאות רחוקות.","המרחק לא משנה."]]});
+add({t:9, lv:2, type:"fix", q:"השורה `cmp [a], [b]` לא חוקית (שניהם `db`). מה נכון?", hint:"כמו ב-`mov`.", opts:[
+ ["`mov al, [a]` ואז `cmp al, [b]`","נכון. אחד מהאופרנדים חייב להיות רגיסטר."],
+ ["`cmp [byte ptr a], [b]`","עדיין זיכרון מול זיכרון."],
+ ["`cmp a, b`","בלי סוגריים זה לא הערך של המשתנה."],
+ ["`mov [a], [b]` ואז `cmp [a], [b]`","גם `mov` אסור בין זיכרון לזיכרון."]]});
+add({t:9, lv:3, type:"mc", q:"מה יקרה בקוד הזה?", code:`\tmov cx, 0
+myLoop:
+\tinc ax
+\tloop myLoop`, hint:"`loop` מוריד קודם, ורק אחר כך בודק.", opts:[
+ ["הלולאה תרוץ 65536 פעמים.","נכון. 0 פחות 1 = `0FFFFh`, ולכן ממשיכים."],
+ ["הלולאה לא תרוץ בכלל.","`loop` בודק אחרי ההורדה, לא לפני."],
+ ["הלולאה תרוץ פעם אחת.","אחרי פעם אחת `cx = 0FFFFh`, אז ממשיכים."],
+ ["TASM יחזיר שגיאה.","הקוד חוקי. הבאג רק בהרצה."]]});
+add({t:9, lv:3, type:"trace", q:"לולאה בתוך לולאה. מה יהיה ב-`ax` וב-`bx` בסוף?", code:`\tmov ax, 0
+\tmov cx, 3
+outer:
+\tmov bx, cx
+\tmov cx, 4
+inner:
+\tinc ax
+\tloop inner
+\tmov cx, bx
+\tloop outer`, hint:"3 סיבובים חיצוניים, 4 פנימיים בכל אחד.", f:[["AX","000C"],["BX","0001"]], steps:[
+ ["mov cx, 3","`CX = 3`"],
+ ["outer #1","`BX = 3`, הלולאה הפנימית: `AX = 4`, `CX` חוזר ל-3, `loop` מוריד ל-2"],
+ ["outer #2","`BX = 2`, `AX = 8`, `CX` חוזר ל-2, `loop` מוריד ל-1"],
+ ["outer #3","`BX = 1`, `AX = 12`, `CX` חוזר ל-1, `loop` מוריד ל-0 ויוצא"],
+ ["(סוף)","`AX = 000Ch`, `BX = 0001h`"]], why:"`bx` שומר את המונה החיצוני, כי הלולאה הפנימית משתמשת ב-`cx`."});
+add({t:9, lv:3, type:"mc", q:"ב-`al` וב-`bl` יש מספרים עם סימן. רוצים לקפוץ ל-`bigger` אם `al > bl`. איזו שורה באה אחרי `cmp al, bl`?", hint:"g = greater.", opts:[
+ ["`jg bigger`","נכון. `jg` למספרים עם סימן."],
+ ["`ja bigger`","`ja` למספרים בלי סימן. עם `-1` זה יטעה."],
+ ["`jae bigger`","בלי סימן, וגם קופץ כששווים."],
+ ["`jl bigger`","זה אם קטן."]]});
+
+/* ===== 10. קלט ופלט ===== */
+add({t:10, lv:1, type:"mc", q:"אחרי `mov ah, 1` ו-`int 21h`, איפה התו שהוקלד?", hint:"רגיסטר של 8 ביט.", opts:[
+ ["`al`","נכון."],
+ ["`dl`","`dl` משמש להדפסה (`ah = 2`)."],
+ ["`ah`","ב-`ah` נמצא מספר השירות."],
+ ["`ax`","התו הוא בית אחד, ב-`al`."]]});
+add({t:10, lv:1, type:"mc", q:"כדי להדפיס תו עם `ah = 2`, איפה שמים את התו?", hint:"D = Display.", opts:[
+ ["`dl`","נכון."],
+ ["`al`","`al` משמש לקליטה."],
+ ["`ah`","ב-`ah` כבר יש 2."],
+ ["`dx`","רק הבית `dl`."]]});
+add({t:10, lv:1, type:"mc", q:"מה מדפיסים כדי לעבור שורה?", hint:"שני תווים: חזרה לתחילת השורה, ירידה למטה.", opts:[
+ ["`0Dh` ואז `0Ah`","נכון. `0Dh` חוזר לתחילת השורה, `0Ah` יורד שורה."],
+ ["`'$'`","`'$'` מסמן סוף מחרוזת."],
+ ["`20h`","זה רווח."],
+ ["`0`","0 הוא תו ריק."]]});
+add({t:10, lv:2, type:"fix", q:"רוצים להדפיס `X`. מה חסר?", code:`\tmov dl, 'X'
+\t???
+\tint 21h`, hint:"איזה שירות מדפיס תו?", opts:[
+ ["`mov ah, 2`","נכון."],
+ ["`mov ah, 1`","זה קליטת תו."],
+ ["`mov al, 2`","מספר השירות צריך להיות ב-`ah`."],
+ ["`mov dl, 2`","זה דורס את `'X'`."]]});
+add({t:10, lv:2, type:"trace", q:"המשתמש הקליד `5`. מה יהיה ב-`al` וב-`bl` בסוף?", code:`\tmov ah, 1
+\tint 21h
+\tsub al, '0'
+\tmov bl, al
+\tadd bl, bl`, hint:"`'5'` = `35h`.", f:[["AL","05"],["BL","0A"]], steps:[
+ ["mov ah, 1","שירות קליטת תו"],
+ ["int 21h","המשתמש הקליד 5: `AL = 35h`"],
+ ["sub al, '0'","`AL = 05h`"],
+ ["mov bl, al","`BL = 05h`"],
+ ["add bl, bl","`BL = 0Ah` (10)"]]});
+add({t:10, lv:2, type:"mc", q:"מה ידפיס הקוד?", code:`\tmov dl, 7
+\tmov ah, 2
+\tint 21h`, hint:"`int 21h` מדפיס לפי קוד ASCII.", opts:[
+ ["לא יודפס `7`. 7 הוא קוד של צפצוף. צריך `add dl, '0'` לפני.","נכון."],
+ ["יודפס `7`.","הקוד של `'7'` הוא `37h`, לא 7."],
+ ["יודפס `'$'`.","`'$'` הוא `24h`."],
+ ["התוכנית תקרוס.","היא לא תקרוס, רק תצפצף."]]});
+add({t:10, lv:3, type:"mc", q:"רוצים להדפיס 5 כוכביות. מה הבעיה?", code:`\tmov al, 5
+printLoop:
+\tmov dl, '*'
+\tmov ah, 2
+\tint 21h
+\tdec al
+\tjnz printLoop`, hint:"מה `int 21h` עושה ל-`al`?", opts:[
+ ["`int 21h` משנה את `al`, ולכן המונה נהרס. עדיף `cx` עם `loop`.","נכון. אחרי הדפסה `al` מקבל את התו שהודפס."],
+ ["אין בעיה, יודפסו 5 כוכביות.","`al` נדרס אחרי כל `int 21h`."],
+ ["יודפסו 4 כוכביות.","הבעיה היא ש-`al` משתנה ב-`int 21h`."],
+ ["TASM יחזיר שגיאה על `jnz`.","`jnz` חוקי."]]});
+add({t:10, lv:3, type:"fix", q:"השלם את השורה החסרה כדי לעבור שורה.", code:`\tmov dl, 0Dh
+\tmov ah, 2
+\tint 21h
+\t???
+\tint 21h`, ans:["mov dl, 0ah"], show:"mov dl, 0Ah", why:"אחרי `0Dh` מדפיסים `0Ah`. `ah` עדיין 2, אז לא צריך לכתוב אותו שוב.", hint:"איזה תו יורד שורה?"});
+add({t:10, lv:3, type:"trace", q:"המשתמש הקליד `4` ואז `7`. מה יהיה ב-`al` וב-`bh` בסוף?", code:`\tmov ah, 1
+\tint 21h
+\tsub al, '0'
+\tmov bl, 10
+\tmul bl
+\tmov bh, al
+\tmov ah, 1
+\tint 21h
+\tsub al, '0'
+\tadd bh, al`, hint:"4 × 10 + 7 = 47.", f:[["AL","07"],["BH","2F"]], steps:[
+ ["int 21h","`AL = 34h` (`'4'`)"],
+ ["sub al, '0'","`AL = 04h`"],
+ ["mov bl, 10","`BL = 0Ah`"],
+ ["mul bl","`AX = 0028h` (40)"],
+ ["mov bh, al","`BH = 28h`"],
+ ["int 21h","`AL = 37h` (`'7'`)"],
+ ["sub al, '0'","`AL = 07h`"],
+ ["add bh, al","`BH = 2Fh` (47)"]]});
+
+/* ===== 11. התרגילים שעשיתי ===== */
+add({t:11, lv:1, type:"trace", q:"פיבונצ'י. מה יהיה ב-`fib+2` וב-`fib+3` בסוף?", code:`DATASEG
+\tfib db 1, 1, 3 dup(0)
+CODESEG
+\tmov bx, offset fib
+\tmov al, [bx]
+\tadd al, [bx+1]
+\tmov [bx+2], al
+\tmov al, [bx+1]
+\tadd al, [bx+2]
+\tmov [bx+3], al`, hint:"כל איבר הוא סכום שני הקודמים.", f:[["[fib+2]","02"],["[fib+3]","03"]], steps:[
+ ["mov al, [bx]","`AL = 01h`"],
+ ["add al, [bx+1]","`AL = 02h`"],
+ ["mov [bx+2], al","`fib+2 = 02h`"],
+ ["mov al, [bx+1]","`AL = 01h`"],
+ ["add al, [bx+2]","`AL = 03h`"],
+ ["mov [bx+3], al","`fib+3 = 03h`"]]});
+add({t:11, lv:1, type:"fix", q:"כפל בחיבור חוזר: רוצים ש-`ax` יהיה 4×6. מה צריך להיות ב-`cx`?", code:`\tmov ax, 0
+\tmov cx, ???
+mulLoop:
+\tadd ax, 4
+\tloop mulLoop`, hint:"כמה פעמים מחברים 4?", opts:[
+ ["`6`","נכון. מחברים 4 שש פעמים."],
+ ["`4`","זה ייתן 4×4."],
+ ["`24`","`cx` הוא מספר הפעמים, לא התוצאה."],
+ ["`5`","`loop` רץ בדיוק `cx` פעמים."]]});
+add({t:11, lv:1, type:"mc", q:"בתרגיל קליטת 5 תווים, איזה רגיסטר הכי מתאים למונה?", hint:"איזה רגיסטר `loop` משתמש בו?", opts:[
+ ["`cx`, עם `loop`","נכון."],
+ ["`al`","`int 21h` כותב את התו ל-`al`."],
+ ["`ah`","ב-`ah` צריך להיות 1 בשביל הקליטה."],
+ ["`dl`","אפשר, אבל `loop` עובד רק עם `cx`."]]});
+add({t:11, lv:2, type:"fix", q:"קליטת 5 תווים למערך. השלם את השורה החסרה.", code:`DATASEG
+\tchars db 5 dup(?)
+CODESEG
+\tmov bx, offset chars
+\tmov cx, 5
+getChar:
+\tmov ah, 1
+\tint 21h
+\t???
+\tinc bx
+\tloop getChar`, ans:["mov [bx], al"], show:"mov [bx], al", why:"התו נמצא ב-`al`, ו-`bx` מצביע על המקום הבא במערך.", hint:"איפה התו, ולאן הוא צריך להגיע?"});
+add({t:11, lv:2, type:"trace", q:"כפל בחיבור חוזר. מה יהיה ב-`al` בסוף?", code:`\tmov al, 0
+\tmov bl, 9
+\tmov cx, 4
+mulLoop:
+\tadd al, bl
+\tloop mulLoop`, hint:"9 × 4 = 36.", f:[["AL","24"]], steps:[
+ ["mov al, 0","`AL = 00h`"],
+ ["mov bl, 9","`BL = 09h`"],
+ ["mov cx, 4","`CX = 0004h`"],
+ ["add al, bl / loop","4 סיבובים: 9, 18, 27, 36"],
+ ["(סוף)","`AL = 24h` (36)"]]});
+add({t:11, lv:2, type:"mc", q:"במטריצת x בגודל 5×5 (שורה i ועמודה j, מ-0 עד 4), מתי מדפיסים `x`?", hint:"יש שני אלכסונים.", opts:[
+ ["כש-`i = j` או `i + j = 4`","נכון. אלכסון ראשי ואלכסון משני."],
+ ["רק כש-`i = j`","זה רק אלכסון אחד."],
+ ["כש-`i = j` או `i + j = 5`","האינדקסים 0 עד 4, אז הסכום הוא 4."],
+ ["כש-`i = 4` או `j = 4`","זו מסגרת חלקית, לא X."]]});
+add({t:11, lv:3, type:"fix", q:"מטריצה: לולאה בתוך לולאה (בלי מעבר שורה, רק המבנה). השלם את השורה החסרה.", code:`\tmov cx, 5
+rowLoop:
+\tmov bx, cx
+\tmov cx, 5
+colLoop:
+\tmov dl, 'x'
+\tmov ah, 2
+\tint 21h
+\tloop colLoop
+\t???
+\tloop rowLoop`, ans:["mov cx, bx"], show:"mov cx, bx", why:"הלולאה הפנימית מאפסת את `cx`. מחזירים את המונה החיצוני מ-`bx` לפני `loop rowLoop`.", hint:"איפה נשמר המונה של השורות?"});
+add({t:11, lv:3, type:"trace", q:"פיבונצ'י בלולאה. מה יהיה ב-`fib+5` וב-`fib+6` בסוף?", code:`DATASEG
+\tfib db 0, 1, 5 dup(0)
+CODESEG
+\tmov bx, offset fib
+\tmov cx, 5
+fibLoop:
+\tmov al, [bx]
+\tadd al, [bx+1]
+\tmov [bx+2], al
+\tinc bx
+\tloop fibLoop`, hint:"0, 1, 1, 2, ...", f:[["[fib+5]","05"],["[fib+6]","08"]], steps:[
+ ["סיבוב 1","`fib+2 = 0 + 1 = 01h`"],
+ ["סיבוב 2","`fib+3 = 1 + 1 = 02h`"],
+ ["סיבוב 3","`fib+4 = 1 + 2 = 03h`"],
+ ["סיבוב 4","`fib+5 = 2 + 3 = 05h`"],
+ ["סיבוב 5","`fib+6 = 3 + 5 = 08h`"]]});
+add({t:11, lv:3, type:"mc", q:"כפל בחיבור חוזר. מה יקרה אם `num2 = 0`?", code:`\tmov ax, 0
+\tmov cx, [num2]
+mulLoop:
+\tadd ax, [num1]
+\tloop mulLoop`, hint:"מה `loop` עושה כש-`cx = 0`?", opts:[
+ ["הלולאה תרוץ 65536 פעמים והתוצאה תהיה שגויה. צריך לבדוק `cx = 0` לפני.","נכון. מוסיפים `cmp cx, 0` ו-`je` לפני הלולאה."],
+ ["`ax` יישאר 0, כמו שצריך.","`loop` מוריד קודם, אז הלולאה לא נעצרת."],
+ ["TASM יחזיר שגיאה.","זו לא שגיאת תחביר."],
+ ["הלולאה תרוץ פעם אחת.","היא תרוץ 65536 פעמים."]]});
+
+/* ===== סבב שאלות 2 ===== */
+/* 1 */
+add({t:1, lv:1, type:"mc", q:"מה עושה השורה `IDEAL`?", hint:"זה מצב כתיבה של TASM.", opts:[
+ ["מפעילה את מצב הכתיבה של TASM שבו כותבים משתנים בסוגריים, כמו `[num]`.","נכון."],
+ ["מגדירה את גודל התוכנית.","את זה עושה `MODEL small`."],
+ ["מתחילה את קטע הקוד.","את זה עושה `CODESEG`."],
+ ["מסיימת את התוכנית.","התוכנית מסתיימת ב-`exit:` וב-`END start`."]]});
+add({t:1, lv:2, type:"fix", q:"איך כותבים label לפי כללי המורה? (החץ מסמן טאב)", hint:"labels לא מוזחים.", opts:[
+ ["`myLoop:`","נכון. צמוד לשמאל, עם נקודתיים."],
+ ["`\tmyLoop:`","label לא מקבל הזחה."],
+ ["`myLoop`","בלי נקודתיים זה לא label."],
+ ["`my Loop:`","אסור רווח בשם."]]});
+add({t:1, lv:2, type:"mc", q:"הקוד שלך נגמר. מה מונע מהמעבד להמשיך לרוץ על זבל בזיכרון?", hint:"מה יש אחרי `exit:`?", opts:[
+ ["`mov ax, 4c00h` ו-`int 21h`, שמחזירים ל-DOS.","נכון."],
+ ["`END start`.","`END` מיועד לאסמבלר, הוא לא פקודה שרצה."],
+ ["`STACK 100h`.","זה רק גודל המחסנית."],
+ ["שום דבר, המעבד עוצר לבד.","המעבד ממשיך לשורה הבאה בזיכרון."]]});
+add({t:1, lv:3, type:"mc", q:"מה ההבדל בין `exit:` ל-`END start`?", hint:"אחד בשביל זמן ריצה, אחד בשביל האסמבלר.", opts:[
+ ["`exit:` הוא label בקוד. `END start` אומר ל-TASM שהקובץ נגמר ושמתחילים ב-`start`.","נכון."],
+ ["שניהם מסיימים את התוכנית בזמן ריצה.","`END start` לא רץ. הוא הוראה לאסמבלר."],
+ ["`END start` קופץ ל-`exit:`.","אין ביניהם קפיצה."],
+ ["`exit:` מסיים את הקובץ.","השורה האחרונה בקובץ היא `END start`."]]});
+add({t:1, lv:3, type:"fix", q:"בשורה המסומנת יש הפרה של כללי המורה. כתוב אותה נכון.", code:`\tmov cx, 5
+\tadd ax,cx`, hl:[2], ans:["add ax, cx"], show:"add ax, cx", why:"פסיק ורווח בין אופרנדים. TASM יקבל גם בלי רווח, אבל המורה לא.", hint:"מה חסר אחרי הפסיק?"});
+
+/* 2 */
+add({t:2, lv:1, type:"mc", q:"כמה בתים תופס משתנה שמוגדר עם `dd`?", hint:"d = double word.", opts:[
+ ["4","נכון. 32 ביט."],
+ ["2","זה `dw`."],
+ ["1","זה `db`."],
+ ["8","זה כפול מדי."]]});
+add({t:2, lv:2, type:"mc", q:"כמה בתים תופסות שתי ההגדרות ביחד?", code:`DATASEG
+\tarr db 10 dup(0)
+\tarr2 dw 10 dup(0)`, hint:"כל איבר ב-`dw` הוא 2 בתים.", opts:[
+ ["30","נכון. 10 + 20."],
+ ["20","שכחת שב-`dw` כל איבר הוא 2 בתים."],
+ ["40","ב-`db` כל איבר הוא בית אחד."],
+ ["11","`dup` משכפל 10 פעמים בכל שורה."]]});
+add({t:2, lv:2, type:"mc", q:"מה הטווח של word עם סימן?", hint:"16 ביט, הביט השמאלי הוא הסימן.", opts:[
+ ["`8000h` עד `7FFFh` (`-32768` עד 32767)","נכון."],
+ ["`0` עד `0FFFFh`","זה בלי סימן."],
+ ["`-128` עד 127","זה byte עם סימן."],
+ ["`-65535` עד 65535","לא נכנס ב-16 ביט."]]});
+add({t:2, lv:3, type:"mc", q:"איך נראה `-2` ב-word (16 ביט)?", hint:"משלים ל-2 על 16 ביט.", opts:[
+ ["`0FFFEh`","נכון."],
+ ["`0FEh`","זה `-2` ב-byte, לא ב-word."],
+ ["`8002h`","זו שיטה של סימן וגודל, לא משלים ל-2."],
+ ["`0FFFDh`","זה `-3`."]]});
+add({t:2, lv:3, type:"trace", q:"מה יהיה ב-`al`, ב-`ah` וב-`bx` בסוף?", code:`DATASEG
+\tval dw 0A1B2h
+CODESEG
+\tmov al, [byte ptr val]
+\tmov ah, [byte ptr val+1]
+\tmov bx, [val]`, hint:"בזיכרון: B2 ואז A1.", f:[["AL","B2"],["AH","A1"],["BX","A1B2"]], steps:[
+ ["val dw 0A1B2h","בזיכרון: `B2 A1`"],
+ ["mov al, [byte ptr val]","`AL = B2h`"],
+ ["mov ah, [byte ptr val+1]","`AH = A1h`"],
+ ["mov bx, [val]","קריאת word מחזירה את הסדר: `BX = A1B2h`"]]});
+
+/* 3 */
+add({t:3, lv:1, type:"mc", q:"מה קוד ה-ASCII של `'a'`?", hint:"`'A'` ועוד `20h`.", opts:[
+ ["`61h`","נכון."],
+ ["`41h`","זה `'A'` הגדולה."],
+ ["`97h`","97 עשרוני הוא `61h`."],
+ ["`0Ah`","זה ירידת שורה."]]});
+add({t:3, lv:2, type:"trace", q:"המשתמש הקליד `B`. מה יהיה ב-`al` וב-`dl` בסוף?", code:`\tmov ah, 1
+\tint 21h
+\tadd al, 20h
+\tmov dl, al`, hint:"`'B'` = `42h`.", f:[["AL","62"],["DL","62"]], steps:[
+ ["int 21h","`AL = 42h` (`'B'`)"],
+ ["add al, 20h","`AL = 62h` (`'b'`)"],
+ ["mov dl, al","`DL = 62h`"]]});
+add({t:3, lv:2, type:"fix", q:"המשתמש הקליד ספרה. השלם כך ש-`al` יהיה המספר עצמו (0 עד 9).", code:`\tmov ah, 1
+\tint 21h
+\t???`, ans:["sub al, '0'","sub al, 30h","and al, 0fh"], show:"sub al, '0'", why:"`'0'` = `30h`. מורידים אותו ומקבלים את המספר.", hint:"מה הקוד של `'0'`?"});
+add({t:3, lv:3, type:"mc", q:"איך בודקים שהתו ב-`al` הוא ספרה?", hint:"צריך שתי בדיקות: גבול תחתון וגבול עליון.", opts:[
+ ["`cmp al, '0'` ו-`jb notDigit`, ואז `cmp al, '9'` ו-`ja notDigit`.","נכון."],
+ ["`cmp al, 0` ו-`jb notDigit`, ואז `cmp al, 9` ו-`ja notDigit`.","משווים לתווים `'0'` ו-`'9'`, לא למספרים."],
+ ["`cmp al, 30h` ו-`jne notDigit`.","זה בודק רק את התו `'0'`."],
+ ["`cmp al, '9'` ו-`ja notDigit`.","חסרה בדיקה של הגבול התחתון."]]});
+add({t:3, lv:3, type:"trace", q:"מה יהיה ב-`al` וב-`bl` בסוף?", code:`\tmov al, 'z'
+\tsub al, 'a'
+\tmov bl, 'Q'
+\tand bl, 0DFh`, hint:"`'z'` = `7Ah`. `0DFh` מכבה את ביט 5.", f:[["AL","19"],["BL","51"]], steps:[
+ ["mov al, 'z'","`AL = 7Ah`"],
+ ["sub al, 'a'","`7Ah - 61h = 19h` (25, המיקום של z)"],
+ ["mov bl, 'Q'","`BL = 51h`"],
+ ["and bl, 0DFh","ביט 5 כבר כבוי, אז `BL = 51h`. אות גדולה נשארת גדולה"]]});
+
+/* 4 */
+add({t:4, lv:1, type:"mc", q:"מה החצי הנמוך של `dx`?", hint:"l = low.", opts:[
+ ["`dl`","נכון."],
+ ["`dh`","זה החצי הגבוה."],
+ ["`di`","זה רגיסטר אחר, בלי חצאים."],
+ ["`ds`","זה רגיסטר סגמנט."]]});
+add({t:4, lv:2, type:"trace", q:"מה יהיה ב-`bx` וב-`cx` בסוף?", code:`\tmov bx, 1234h
+\tmov cx, bx
+\tmov cl, bh
+\tmov bh, 0`, hint:"`bh = 12h`, `bl = 34h`.", f:[["BX","0034"],["CX","1212"]], steps:[
+ ["mov bx, 1234h","`BX = 1234h`"],
+ ["mov cx, bx","`CX = 1234h`"],
+ ["mov cl, bh","`CL = 12h`, ולכן `CX = 1212h`"],
+ ["mov bh, 0","`BX = 0034h`"]]});
+add({t:4, lv:2, type:"mc", q:"מה ההבדל בין `mov ax, [num]` ל-`mov ax, offset num`?", hint:"סוגריים = מה שיש בזיכרון.", opts:[
+ ["הראשון מעתיק את הערך של `num`, השני את הכתובת שלו.","נכון."],
+ ["אין הבדל.","יש: ערך מול כתובת."],
+ ["הראשון מעתיק את הכתובת, השני את הערך.","הפוך."],
+ ["השני לא חוקי.","`offset` חוקי ושימושי, למשל `mov bx, offset arr`."]]});
+add({t:4, lv:3, type:"mc", q:"`ds = 2000h`. איזה offset נותן כתובת `20100h`?", hint:"`2000h × 16 = 20000h`.", opts:[
+ ["`0100h`","נכון. `20000h + 0100h = 20100h`."],
+ ["`1000h`","זה ייתן `21000h`."],
+ ["`0010h`","זה ייתן `20010h`."],
+ ["`2100h`","זה ייתן `22100h`."]]});
+add({t:4, lv:3, type:"trace", q:"מה יהיה ב-`ax` וב-`si` בסוף?", code:`DATASEG
+\tnums db 11h, 22h, 33h
+CODESEG
+\tmov si, offset nums
+\tinc si
+\tmov al, [si]
+\tinc si
+\tmov ah, [si]
+\tsub si, offset nums`, hint:"`si` הוא מצביע. בסוף מורידים ממנו את הכתובת של ההתחלה.", f:[["AX","3322"],["SI","0002"]], steps:[
+ ["mov si, offset nums","`SI` מצביע על `nums[0]`"],
+ ["inc si","`SI` מצביע על `nums[1]`"],
+ ["mov al, [si]","`AL = 22h`"],
+ ["inc si","`SI` מצביע על `nums[2]`"],
+ ["mov ah, [si]","`AH = 33h`, ולכן `AX = 3322h`"],
+ ["sub si, offset nums","`SI = 0002h`, המיקום ביחס להתחלה"]]});
+
+/* 5 */
+add({t:5, lv:1, type:"mc", q:"`num` מוגדר כ-`num db 0`. איזו שורה חוקית?", hint:"לרגיסטר סגמנט אסור להכניס קבוע.", opts:[
+ ["`mov [num], 5`","נכון. TASM יודע ש-`num` הוא בית."],
+ ["`mov [num], [num2]`","אסור זיכרון לזיכרון."],
+ ["`mov ds, 5`","אסור להכניס קבוע ישירות לרגיסטר סגמנט."],
+ ["`mov al, 300`","300 לא נכנס בבית."]]});
+add({t:5, lv:2, type:"fix", q:"רוצים להעתיק בית מ-`src` ל-`dst`. השלם את השורה החסרה.", code:`\tmov si, offset src
+\tmov bx, offset dst
+\t???
+\tmov [bx], al`, ans:["mov al, [si]"], show:"mov al, [si]", why:"אסור זיכרון לזיכרון, אז עוברים דרך `al`.", hint:"מה צריך להיות ב-`al` לפני השורה האחרונה?"});
+add({t:5, lv:2, type:"trace", q:"מה יהיה ב-`al` וב-`arr+1` בסוף?", code:`DATASEG
+\tarr db 5, 6, 7, 8
+CODESEG
+\tmov bx, offset arr
+\tmov di, 1
+\tmov al, [bx+di+2]
+\tmov [bx+di], al`, hint:"`bx+di+2` = מקום 3.", f:[["AL","08"],["[arr+1]","08"]], steps:[
+ ["mov bx, offset arr","`BX` = הכתובת של `arr`"],
+ ["mov di, 1","`DI = 0001h`"],
+ ["mov al, [bx+di+2]","`arr[3] = 08h`"],
+ ["mov [bx+di], al","`arr[1] = 08h`"]]});
+add({t:5, lv:3, type:"mc", q:"`num` מוגדר כ-`num dw 1234h`. למה `mov al, [num]` נותן שגיאה?", hint:"מה הגודל של כל צד?", opts:[
+ ["`num` הוא word ו-`al` הוא בית. צריך `[byte ptr num]`.","נכון."],
+ ["אסור לקרוא משתנה לתוך `al`.","מותר, אם הגדלים מתאימים."],
+ ["צריך לכתוב `offset num`.","זה ייתן את הכתובת, לא את הערך."],
+ ["אין שגיאה, `al` מקבל `12h`.","TASM מתלונן על גדלים שונים."]]});
+add({t:5, lv:3, type:"mc", q:"מה עושה `mov [word ptr bx], 5`?", hint:"Little Endian.", opts:[
+ ["כותב `05h` ב-`[bx]` ו-`00h` ב-`[bx+1]`.","נכון. 5 כ-word הוא `0005h`, והבית הנמוך ראשון."],
+ ["כותב `00h` ב-`[bx]` ו-`05h` ב-`[bx+1]`.","הפוך. הבית הנמוך נשמר ראשון."],
+ ["כותב רק בית אחד ב-`[bx]`.","`word ptr` אומר 2 בתים."],
+ ["שם 5 ב-`bx`.","הסוגריים אומרים לכתוב לזיכרון."]]});
+
+/* 6 */
+add({t:6, lv:1, type:"trace", q:"מה יהיה ב-`ax` בסוף?", code:`\tmov ax, 10
+\tsub ax, 3
+\tadd ax, ax`, hint:"(10 - 3) × 2.", f:[["AX","000E"]], steps:[
+ ["mov ax, 10","`AX = 000Ah`"],
+ ["sub ax, 3","`AX = 0007h`"],
+ ["add ax, ax","`AX = 000Eh` (14)"]]});
+add({t:6, lv:2, type:"mc", q:"`mul bx` — איפה התוצאה?", hint:"16 ביט כפול 16 ביט = 32 ביט.", opts:[
+ ["ב-`dx:ax`","נכון. `dx` החלק הגבוה, `ax` הנמוך."],
+ ["ב-`ax` בלבד","32 ביט לא נכנסים ב-`ax`."],
+ ["ב-`bx`","`mul` לא משנה את האופרנד."],
+ ["ב-`ax:dx`","הפוך. `dx` הוא החלק הגבוה."]]});
+add({t:6, lv:2, type:"trace", q:"מה יהיה ב-`ax` בסוף?", code:`\tmov al, 12
+\tmov bl, 10
+\tmul bl`, hint:"12 × 10 = 120.", f:[["AX","0078"]], steps:[
+ ["mov al, 12","`AL = 0Ch`"],
+ ["mov bl, 10","`BL = 0Ah`"],
+ ["mul bl","`AX = 0078h` (120)"]]});
+add({t:6, lv:2, type:"mc", q:"מה יהיה אחרי הקוד?", code:`\tmov ax, 300
+\tmov bl, 2
+\tdiv bl`, hint:"האם המנה נכנסת ב-`al`?", opts:[
+ ["`al = 96h` (150), `ah = 0`","נכון. 150 נכנס בבית."],
+ ["התוכנית קורסת כי המנה גדולה מדי.","150 קטן מ-255, אז זה בסדר."],
+ ["`al = 150h`","150 עשרוני הוא `96h`."],
+ ["`ax = 150`","המנה ב-`al` והשארית ב-`ah`."]]});
+add({t:6, lv:3, type:"trace", q:"`0FDh` זה `-3`. מה יהיה ב-`ax` בסוף?", code:`\tmov al, 0FDh
+\tmov bl, 4
+\timul bl`, hint:"`-3 × 4 = -12` ב-16 ביט.", f:[["AX","FFF4"]], steps:[
+ ["mov al, 0FDh","`AL = FDh` (`-3`)"],
+ ["mov bl, 4","`BL = 04h`"],
+ ["imul bl","`-12` ב-16 ביט: `AX = FFF4h`"]], why:"עם `mul` היינו מקבלים `253 × 4 = 03F4h`."});
+add({t:6, lv:3, type:"fix", q:"ב-`num` יש מספר שלילי (byte). השלם את השורה כדי שהחילוק יהיה נכון. (בלי `cbw`)", code:`\tmov al, [num]
+\t???
+\tmov bl, 3
+\tidiv bl`, ans:["mov ah, 0ffh"], show:"mov ah, 0FFh", why:"הרחבת סימן ידנית: כל הביטים של `ah` צריכים להיות 1, כמו ביט הסימן של `al`.", hint:"מה צריך להיות ב-`ah` כשהמספר שלילי?"});
+
+/* 7 */
+add({t:7, lv:1, type:"mc", q:"מה עושה `or al, 0`?", hint:"`or` עם 0.", opts:[
+ ["לא משנה את `al`.","נכון. ביט `or` 0 נשאר כמו שהוא."],
+ ["מאפס את `al`.","את זה עושה `and al, 0`."],
+ ["מדליק את כל הביטים.","את זה עושה `or al, 0FFh`."],
+ ["הופך את כל הביטים.","את זה עושה `not al`."]]});
+add({t:7, lv:2, type:"trace", q:"מה יהיה ב-`al` בסוף?", code:`\tmov al, 0FFh
+\txor al, 0Fh
+\tand al, 3Fh`, hint:"`0FFh xor 0Fh` = `0F0h`.", f:[["AL","30"]], steps:[
+ ["mov al, 0FFh","`AL = 11111111b`"],
+ ["xor al, 0Fh","`AL = 11110000b` = `F0h`"],
+ ["and al, 3Fh","`11110000 AND 00111111 = 00110000` = `30h`"]]});
+add({t:7, lv:2, type:"mc", q:"איך בודקים אם `al` זוגי?", hint:"מספר זוגי כשביט 0 כבוי.", opts:[
+ ["`and al, 1`, ואם התוצאה 0 הוא זוגי.","נכון."],
+ ["`and al, 2`, ואם התוצאה 0 הוא זוגי.","זה בודק את ביט 1."],
+ ["`or al, 1`, ואם התוצאה 0 הוא זוגי.","`or` עם 1 אף פעם לא נותן 0."],
+ ["`and al, 0FEh`, ואם התוצאה 0 הוא זוגי.","זה בודק את כל הביטים חוץ מביט 0."]]});
+add({t:7, lv:3, type:"fix", q:"השלם שורה שהופכת את ביט 3 של `al` (מ-0 ל-1 או מ-1 ל-0), בלי לשנות את השאר.", code:`\tmov al, [flags]
+\t???`, ans:["xor al, 08h"], show:"xor al, 08h", why:"`xor` עם 1 הופך ביט. ביט 3 הוא `08h` = 00001000.", hint:"איזו פעולה הופכת ביט?"});
+add({t:7, lv:3, type:"trace", q:"הצפנה עם מפתח `55h`. מה יהיה ב-`msg` וב-`msg+1` בסוף?", code:`DATASEG
+\tmsg db 'H', 'i'
+CODESEG
+\tmov bx, offset msg
+\txor [byte ptr bx], 55h
+\txor [byte ptr bx+1], 55h`, hint:"`'H'` = `48h`, `'i'` = `69h`. עבוד בבינארי.", f:[["[msg]","1D"],["[msg+1]","3C"]], steps:[
+ ["xor [byte ptr bx], 55h","`01001000 XOR 01010101 = 00011101` = `1Dh`"],
+ ["xor [byte ptr bx+1], 55h","`01101001 XOR 01010101 = 00111100` = `3Ch`"]], why:"להצפנה ולפענוח עושים את אותו `xor` עם אותו מפתח."});
+
+/* 8 */
+add({t:8, lv:1, type:"mc", q:"`shr al, 1` שווה ל:", hint:"כל ביט עובר מקום אחד ימינה.", opts:[
+ ["חילוק ב-2 (בלי שארית)","נכון. מספרים בלי סימן."],
+ ["כפל ב-2","זה `shl`."],
+ ["הורדת 1","זה `dec`."],
+ ["חילוק ב-10","הזזה מחלקת רק בחזקות של 2."]]});
+add({t:8, lv:1, type:"mc", q:"כדי לכפול ב-16, מזיזים שמאלה ב:", hint:"16 = 2 בחזקת כמה?", opts:[
+ ["4","נכון. 2⁴ = 16."],
+ ["16","זה יכפול ב-65536."],
+ ["8","זה כפל ב-256."],
+ ["2","זה כפל ב-4."]]});
+add({t:8, lv:2, type:"trace", q:"מה יהיה ב-`al` בסוף?", code:`\tmov al, 7
+\tshr al, 1`, hint:"7 ÷ 2, בלי שארית.", f:[["AL","03"]], steps:[
+ ["mov al, 7","`AL = 00000111b`"],
+ ["shr al, 1","`AL = 00000011b` = `03h`. ה-1 שיצא הולך ל-CF"]]});
+add({t:8, lv:3, type:"trace", q:"מה יהיה ב-`ax` בסוף?", code:`\tmov ax, 1
+\tmov cl, 15
+\tshl ax, cl
+\tshr ax, 1`, hint:"ה-1 מגיע לביט 15 ואז חוזר אחד.", f:[["AX","4000"]], steps:[
+ ["mov ax, 1","`AX = 0001h`"],
+ ["mov cl, 15","`CL = 0Fh`"],
+ ["shl ax, cl","ה-1 בביט 15: `AX = 8000h`"],
+ ["shr ax, 1","`AX = 4000h`"]]});
+add({t:8, lv:3, type:"fix", q:"רוצים ש-`ax` יוכפל ב-3 (בלי `mul`). השלם את השורה.", code:`\tmov bx, ax
+\tshl ax, 1
+\t???`, ans:["add ax, bx"], show:"add ax, bx", why:"`ax × 2 + ax = ax × 3`. `bx` שומר את הערך המקורי.", hint:"`ax` עכשיו כפול 2. מה חסר?"});
+
+/* 9 */
+add({t:9, lv:1, type:"mc", q:"מה עושה `jmp myLabel`?", hint:"אין כאן תנאי.", opts:[
+ ["קופצת ל-`myLabel` תמיד.","נכון."],
+ ["קופצת רק אם התוצאה 0.","זה `je` או `jz`."],
+ ["קופצת ומורידה 1 מ-`cx`.","זה `loop`."],
+ ["משווה ל-`myLabel`.","זה `cmp`."]]});
+add({t:9, lv:2, type:"trace", q:"מה יהיה ב-`bl` בסוף?", code:`\tmov al, 7
+\tcmp al, 5
+\tjb small
+\tmov bl, 1
+\tjmp endIf
+small:
+\tmov bl, 2
+endIf:`, hint:"האם 7 קטן מ-5?", f:[["BL","01"]], steps:[
+ ["cmp al, 5","7 לא קטן מ-5"],
+ ["jb small","לא קופצים"],
+ ["mov bl, 1","`BL = 01h`"],
+ ["jmp endIf","מדלגים על `small`"]]});
+add({t:9, lv:2, type:"trace", q:"שכחו `jmp`. מה יהיה ב-`bl` בסוף?", code:`\tmov al, 7
+\tcmp al, 5
+\tjb small
+\tmov bl, 1
+small:
+\tmov bl, 2`, hint:"מה קורה אחרי `mov bl, 1`?", f:[["BL","02"]], steps:[
+ ["jb small","7 לא קטן מ-5, לא קופצים"],
+ ["mov bl, 1","`BL = 01h`"],
+ ["mov bl, 2","הקוד ממשיך ל-`small`: `BL = 02h`"]], why:"זו הטעות הנפוצה: בלי `jmp` המסלול הראשון ממשיך גם לשני."});
+add({t:9, lv:3, type:"trace", q:"`0FEh` זה `-2`. מה יהיה ב-`cl` בסוף?", code:`\tmov al, 0FEh
+\tmov bl, 3
+\tmov cl, 0
+\tcmp al, bl
+\tjl less
+\tmov cl, 1
+less:`, hint:"`jl` משווה עם סימן.", f:[["CL","00"]], steps:[
+ ["cmp al, bl","עם סימן: `-2` מול 3"],
+ ["jl less","`-2 < 3`, קופצים"],
+ ["(סוף)","`mov cl, 1` לא רץ: `CL = 00h`"]], why:"עם `jb` (בלי סימן) 254 לא קטן מ-3, ו-`cl` היה 1."});
+add({t:9, lv:3, type:"mc", q:"כמה כוכביות יודפסו?", code:`\tmov cx, 6
+printLoop:
+\tmov dl, '*'
+\tmov ah, 2
+\tint 21h
+\tdec cx
+\tloop printLoop`, hint:"בכל סיבוב `cx` יורד פעמיים.", opts:[
+ ["3","נכון. `cx`: 6, 4, 2, 0."],
+ ["6","`dec cx` מוריד עוד 1 בכל סיבוב."],
+ ["5","`cx` יורד ב-2 בכל סיבוב."],
+ ["אינסוף","עם 6 מגיעים בדיוק ל-0. עם מספר אי-זוגי זה היה אינסוף."]]});
+
+/* 10 */
+add({t:10, lv:1, type:"mc", q:"מה צריך להיות ב-`ah` כדי לקלוט תו?", hint:"השירות הראשון.", opts:[
+ ["1","נכון."],
+ ["2","זו הדפסת תו."],
+ ["`4Ch`","זה סיום התוכנית."],
+ ["0","זה לא השירות הנכון."]]});
+add({t:10, lv:2, type:"fix", q:"רוצים להדפיס את התו שהמשתמש הקליד. השלם את השורה.", code:`\tmov ah, 1
+\tint 21h
+\t???
+\tmov ah, 2
+\tint 21h`, ans:["mov dl, al"], show:"mov dl, al", why:"הקליטה מחזירה את התו ב-`al`, וההדפסה לוקחת אותו מ-`dl`.", hint:"מאיפה ההדפסה לוקחת את התו?"});
+add({t:10, lv:2, type:"trace", q:"המשתמש הקליד `c`. מה יהיה ב-`al` וב-`bl` בסוף?", code:`\tmov ah, 1
+\tint 21h
+\tmov bl, al
+\tsub bl, 'a'`, hint:"`'c'` = `63h`.", f:[["AL","63"],["BL","02"]], steps:[
+ ["int 21h","`AL = 63h` (`'c'`)"],
+ ["mov bl, al","`BL = 63h`"],
+ ["sub bl, 'a'","`63h - 61h = 02h`, המיקום של c"]]});
+add({t:10, lv:2, type:"mc", q:"המשתמש הקליד `7`. מה יודפס?", code:`\tmov ah, 1
+\tint 21h
+\tinc al
+\tmov dl, al
+\tmov ah, 2
+\tint 21h`, hint:"`'7'` = `37h`.", opts:[
+ ["`8`","נכון. `37h + 1 = 38h`, שזה `'8'`."],
+ ["`7`","`inc al` משנה את התו."],
+ ["צפצוף","`dl` הוא `38h`, לא 8."],
+ ["`6`","`inc` מוסיף 1."]]});
+add({t:10, lv:3, type:"trace", q:"מה יהיה ב-`dl` וב-`al` אחרי ההדפסה?", code:`\tmov al, 6
+\tadd al, 3
+\tadd al, '0'
+\tmov dl, al
+\tmov ah, 2
+\tint 21h`, hint:"9 ועוד `30h`. ושירות 2 מחזיר ב-`al` את התו שהודפס.", f:[["DL","39"],["AL","39"]], steps:[
+ ["add al, 3","`AL = 09h`"],
+ ["add al, '0'","`AL = 39h` (`'9'`)"],
+ ["mov dl, al","`DL = 39h`"],
+ ["int 21h","מודפס `9`. `AL = 39h` (התו שהודפס)"]]});
+
+/* 11 */
+add({t:11, lv:1, type:"mc", q:"מה המספר הבא בסדרה 1, 1, 2, 3, 5, 8, ...? (בהקסה)", hint:"5 + 8.", opts:[
+ ["`0Dh`","נכון. 13 = `0Dh`."],
+ ["`13h`","13 עשרוני הוא `0Dh`."],
+ ["`0Bh`","זה 11."],
+ ["`10h`","זה 16."]]});
+add({t:11, lv:2, type:"fix", q:"פיבונצ'י בלולאה. השלם את השורה החסרה.", code:`\tmov bx, offset fib
+\tmov cx, 8
+fibLoop:
+\tmov al, [bx]
+\tadd al, [bx+1]
+\tmov [bx+2], al
+\t???
+\tloop fibLoop`, ans:["inc bx","add bx, 1"], show:"inc bx", why:"בכל סיבוב מתקדמים איבר אחד במערך.", hint:"מה צריך לקרות ל-`bx` בכל סיבוב?"});
+add({t:11, lv:2, type:"mc", q:"5 התווים כבר ב-`chars`. כדי להדפיס אותם בסדר הפוך, מאיפה מתחילים?", hint:"האינדקסים 0 עד 4.", opts:[
+ ["`bx = offset chars + 4`, ומורידים את `bx` בכל סיבוב.","נכון."],
+ ["`bx = offset chars + 5`","זה בית אחד אחרי סוף המערך."],
+ ["`bx = offset chars`, ומורידים את `bx`.","ככה יוצאים מהמערך אחורה."],
+ ["`bx = 4`","צריך את הכתובת של המערך, לא רק 4."]]});
+add({t:11, lv:2, type:"mc", q:"כמה `x` יש במטריצת x בגודל 5×5?", hint:"שני אלכסונים של 5, ותא אחד משותף.", opts:[
+ ["9","נכון. 5 + 5 - 1, כי האמצע משותף."],
+ ["10","האמצע נספר פעמיים."],
+ ["8","יש תא משותף אחד בלבד."],
+ ["25","זה כל המטריצה."]]});
+add({t:11, lv:3, type:"trace", q:"כפל בחיבור חוזר: 50 × 6. מה יהיה ב-`ax` בסוף?", code:`\tmov ax, 0
+\tmov bx, 50
+\tmov cx, 6
+mulLoop:
+\tadd ax, bx
+\tloop mulLoop`, hint:"300 בהקסה.", f:[["AX","012C"]], steps:[
+ ["mov bx, 50","`BX = 0032h`"],
+ ["add ax, bx / loop","6 סיבובים: 50, 100, 150, 200, 250, 300"],
+ ["(סוף)","`AX = 012Ch` (300)"]]});
+add({t:11, lv:3, type:"mc", q:"אם עושים את אותו כפל (50 × 6) עם `al` במקום `ax`, מה יהיה בסוף?", hint:"`al` מחזיק עד 255.", opts:[
+ ["`al = 2Ch`, כי 300 לא נכנס בבית.","נכון. 300 - 256 = 44 = `2Ch`."],
+ ["`al = 12Ch`","זה לא נכנס ב-8 ביט."],
+ ["`al = 0FFh`","החיבור לא נעצר ב-255. הוא גולש."],
+ ["התוכנית קורסת.","`add` לא קורס. הוא רק גולש ומדליק CF."]]});
+
+/* ---------- storage ---------- */
+const KEY = "asm8086-progress-v1";
+function blank(){ return {topics:{}, seen:{}, exams:[]}; }
+function load(){ try { const s = localStorage.getItem(KEY); if (s) { const p = JSON.parse(s); if (p && p.topics) return p; } } catch(e){} return blank(); }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(P)); } catch(e){} }
+let P = load();
+function record(q, ok){
+  const t = P.topics[q.t] || (P.topics[q.t] = {a:0, c:0, lv:{}});
+  t.a++; if (ok) t.c++;
+  const l = t.lv[q.lv] || (t.lv[q.lv] = {a:0, c:0});
+  l.a++; if (ok) l.c++;
+  P.seen[q.id] = ok ? 1 : 0;
+  save();
+}
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function tabify(s){ return s.replace(/\t/g, '<span class="tab">→</span>'); }
+function fmt(s){
+  return esc(s).split("`").map((part, i) => i % 2 ? `<code>${tabify(part)}</code>` : part).join("");
+}
+function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function el(html){ const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+function pct(c, a){ return a ? Math.round(c / a * 100) : 0; }
+
+function codeBox(q){
+  const lines = q.code.split("\n");
+  const hl = new Set(q.hl || []);
+  return `<div class="codebox" aria-label="קוד">${lines.map((ln, i) => {
+    let h = esc(ln);
+    h = q.tabs ? tabify(h) : h;
+    h = h.replace(/\?\?\?/g, '<span class="q">???</span>');
+    const isHl = hl.has(i + 1) || ln.includes("???");
+    return `<div class="ln${isHl ? " hl" : ""}"><span class="n">${i + 1}</span><span>${h || " "}</span></div>`;
+  }).join("")}</div>`;
+}
+
+/* normalize a typed code line so equivalent spellings match */
+function norm(s){
+  s = s.replace(/'(.)'/g, (m, c) => String(c.charCodeAt(0)));
+  s = s.replace(/;.*$/, "");
+  s = s.toLowerCase().replace(/\s+/g, " ").trim();
+  s = s.replace(/\s*([,\[\]+\-:])\s*/g, "$1");
+  s = s.replace(/(^|[^a-z0-9_])([0-9][0-9a-f]*h|[01]+b|[0-9]+)(?![a-z0-9_])/g, (m, p, n) => {
+    let v;
+    if (n.endsWith("h")) v = parseInt(n.slice(0, -1), 16);
+    else if (/^[01]+b$/.test(n)) v = parseInt(n.slice(0, -1), 2);
+    else v = parseInt(n, 10);
+    return p + v;
+  });
+  return s;
+}
+function styleNotes(raw){
+  const notes = [];
+  const m = raw.match(/(^|[\s,\[+])([a-f][0-9a-f]*h)(?![a-z0-9_])/i);
+  if (m && !/^[abcd]h$/i.test(m[2])) notes.push("מספר הקסדצימלי שמתחיל באות צריך 0 לפניו, למשל `0" + m[2] + "`.");
+  if (/,\S/.test(raw)) notes.push("לפי כללי המורה: רווח אחרי כל פסיק.");
+  return notes;
+}
+function hexVal(s){
+  s = String(s).trim().toLowerCase().replace(/^0x/, "").replace(/h$/, "");
+  if (!/^[0-9a-f]+$/.test(s)) return null;
+  return parseInt(s, 16);
+}
+function hexShow(s){ return s.toUpperCase() + "h"; }
+
+/* ---------- question renderer ---------- */
+function renderQuestion(host, q, ctx){
+  const head = `<div class="qhead">
+      <span class="tag">${TYPES[q.type]}</span>
+      <span class="tag l${q.lv}">${LV[q.lv]}</span>
+      ${ctx.showTopic ? `<span class="tag">${esc(TNAME[q.t])}</span>` : ""}
+      <span class="count">${ctx.count}</span>
+    </div>`;
+  const card = el(`<section class="card" aria-live="polite">${head}
+      <p class="qtext">${fmt(q.q)}</p>
+      ${q.code ? codeBox(q) : ""}
+      <div class="hintrow"><button type="button" class="btn ghost" data-hint>💡 רמז</button></div>
+      <div data-body></div>
+      <div data-fb></div>
+      <div class="nextrow" data-next hidden></div>
+    </section>`);
+  host.replaceChildren(card);
+  const hintBtn = card.querySelector("[data-hint]");
+  hintBtn.onclick = () => {
+    hintBtn.replaceWith(el(`<div class="hint"><b>רמז:</b> ${fmt(q.hint || "אין רמז לשאלה הזו.")}</div>`));
+  };
+  const body = card.querySelector("[data-body]");
+  const fb = card.querySelector("[data-fb]");
+  const next = card.querySelector("[data-next]");
+  let done = false;
+
+  function finish(ok, extra){
+    if (done) return; done = true;
+    const hb = card.querySelector("[data-hint]"); if (hb) hb.remove();
+    fb.replaceChildren(el(`<div class="result ${ok ? "ok" : "no"}"><div class="head">${ok ? "נכון!" : "לא נכון"}</div>${extra || ""}</div>`));
+    next.hidden = false;
+    const nb = el(`<button type="button" class="btn primary">${ctx.nextLabel}</button>`);
+    nb.onclick = ctx.onNext;
+    next.replaceChildren(nb);
+    ctx.onAnswered(ok);
+    nb.focus({preventScroll: true});
+    fb.scrollIntoView({block: "nearest", behavior: "smooth"});
+  }
+
+  if (q.opts) {
+    const order = shuffle(q.opts.map((o, i) => i));
+    const wrap = el(`<div class="opts"></div>`);
+    order.forEach(i => {
+      const [text, why] = q.opts[i];
+      const b = el(`<button type="button" class="opt"><span>${fmt(text)}</span></button>`);
+      b.onclick = () => {
+        const ok = i === 0;
+        wrap.querySelectorAll(".opt").forEach((ob, k) => {
+          ob.disabled = true;
+          const oi = order[k];
+          const isRight = oi === 0;
+          if (isRight) ob.classList.add("ok");
+          else if (oi === i) ob.classList.add("no");
+          const label = isRight ? "✓ התשובה הנכונה" : (oi === i ? "✗ הבחירה שלך" : "");
+          ob.insertAdjacentHTML("beforeend", `${label ? `<span class="mark">${label}</span>` : ""}<span class="why">${fmt(q.opts[oi][1])}</span>`);
+        });
+        finish(ok, "");
+      };
+      wrap.append(b);
+    });
+    body.append(wrap);
+  } else if (q.type === "fix") {
+    const id = "in-" + q.id;
+    const line = el(`<div class="answer-line">
+        <input id="${id}" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="כתוב את השורה, למשל mov ax, 5" aria-label="השורה החסרה">
+        <button type="button" class="btn primary">בדוק</button>
+      </div>`);
+    const inp = line.querySelector("input"), btn = line.querySelector("button");
+    inp.placeholder = "mov ax, 5";
+    const check = () => {
+      const raw = inp.value;
+      if (!raw.trim()) { inp.focus(); return; }
+      const ok = q.ans.map(norm).includes(norm(raw));
+      inp.disabled = true; btn.disabled = true;
+      inp.classList.add(ok ? "ok" : "no");
+      const notes = styleNotes(raw).map(n => `<div class="note">${fmt(n)}</div>`).join("");
+      finish(ok, `<p>תשובה נכונה: <code>${esc(q.show)}</code></p><p>${fmt(q.why)}</p>${notes}`);
+    };
+    btn.onclick = check;
+    inp.onkeydown = e => { if (e.key === "Enter") check(); };
+    body.append(line);
+    if (!ctx.noFocus) setTimeout(() => inp.focus({preventScroll: true}), 0);
+  } else if (q.type === "trace") {
+    const grid = el(`<div class="fields"></div>`);
+    q.f.forEach(([name, ans], k) => {
+      const id = `f-${q.id}-${k}`;
+      grid.append(el(`<div class="field">
+          <label for="${id}">${esc(name)}</label>
+          <div class="inp"><input id="${id}" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="${"0".repeat(ans.length)}"><span class="suffix">h</span></div>
+          <span class="fix" hidden></span>
+        </div>`));
+    });
+    const row = el(`<div class="nextrow" style="justify-content:flex-start"><button type="button" class="btn primary">בדוק</button><span class="muted small" style="align-self:center">בהקסדצימלי</span></div>`);
+    const btn = row.querySelector("button");
+    const inputs = () => [...grid.querySelectorAll("input")];
+    const check = () => {
+      const ins = inputs();
+      if (ins.every(i => !i.value.trim())) { ins[0].focus(); return; }
+      let all = true;
+      ins.forEach((inp, k) => {
+        const want = parseInt(q.f[k][1], 16);
+        const got = hexVal(inp.value);
+        const ok = got === want;
+        if (!ok) all = false;
+        inp.disabled = true;
+        const box = inp.parentElement; box.classList.add(ok ? "ok" : "no");
+        const fx = box.nextElementSibling; fx.hidden = false;
+        fx.textContent = ok ? "✓" : "נכון: " + hexShow(q.f[k][1]);
+        if (ok) fx.classList.add("good");
+      });
+      btn.disabled = true;
+      const steps = `<div class="steps"><table><thead><tr><th>#</th><th>שורה</th><th>מה קרה</th></tr></thead><tbody>${
+        q.steps.map((s, i) => `<tr><td class="i">${i + 1}</td><td class="c">${esc(s[0])}</td><td>${fmt(s[1])}</td></tr>`).join("")
+      }</tbody></table></div>`;
+      finish(all, `<p class="small muted">מעקב שורה אחר שורה:</p>${steps}${q.why ? `<p>${fmt(q.why)}</p>` : ""}`);
+    };
+    btn.onclick = check;
+    grid.addEventListener("keydown", e => {
+      if (e.key !== "Enter") return;
+      const ins = inputs(); const k = ins.indexOf(e.target);
+      if (k > -1 && k < ins.length - 1) ins[k + 1].focus(); else check();
+    });
+    body.append(grid, row);
+    if (!ctx.noFocus) setTimeout(() => grid.querySelector("input").focus({preventScroll: true}), 0);
+  }
+}
+
+/* ---------- state + views ---------- */
+const S = { view: "home", topic: null, level: "all", type: "all", queue: [], idx: 0, sess: {a:0, c:0},
+  examTopics: new Set(TOPICS.map(t => t.id)), examLevel: "all", exam: null, lastExam: null };
+
+function setTab(){
+  const ex = S.view.startsWith("exam");
+  $("#tab-practice").setAttribute("aria-pressed", String(!ex));
+  $("#tab-exam").setAttribute("aria-pressed", String(ex));
+}
+function go(view){ S.view = view; render(); window.scrollTo({top: 0}); }
+function render(){
+  setTab();
+  ({home: viewHome, practice: viewPractice, examSetup: viewExamSetup, exam: viewExam, examResult: viewExamResult})[S.view]();
+}
+
+function topicStats(tid){
+  const qs = Q.filter(q => q.t === tid);
+  const solved = qs.filter(q => P.seen[q.id] === 1).length;
+  const t = P.topics[tid] || {a:0, c:0, lv:{}};
+  return {total: qs.length, solved, a: t.a, c: t.c, lv: t.lv};
+}
+function weakTopics(){
+  return TOPICS.filter(t => { const s = topicStats(t.id); return s.a >= 3 && s.c / s.a < 0.7; });
+}
+
+function viewHome(){
+  const v = $("#view");
+  let solved = 0, a = 0, c = 0;
+  TOPICS.forEach(t => { const s = topicStats(t.id); solved += s.solved; a += s.a; c += s.c; });
+  const last = P.exams[P.exams.length - 1];
+  const weak = weakTopics();
+  v.innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <h1>מה מתרגלים היום?</h1>
+      <p class="muted">בחר נושא, או עשה מבחן של 10 שאלות.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>${solved}/${Q.length}</b><span>שאלות שפתרת</span></div>
+      <div class="stat"><b>${a ? pct(c, a) + "%" : "–"}</b><span>הצלחה</span></div>
+      <div class="stat"><b>${last ? last.score : "–"}</b><span>מבחן אחרון</span></div>
+    </div>
+    ${weak.length ? `<div class="weak"><span class="small muted">כדאי לחזור על:</span>${weak.map(t => `<button type="button" class="pill warn" data-t="${t.id}">${esc(t.name)}</button>`).join("")}</div>` : ""}
+    <div class="grid">${TOPICS.map(t => {
+      const s = topicStats(t.id);
+      const dots = [1,2,3].map(l => { const x = s.lv[l]; if (!x || !x.a) return "<span></span>"; const r = x.c / x.a; return `<span class="${r >= .7 ? "on" : "mid"}" title="${LV[l]}"></span>`; }).join("");
+      return `<button type="button" class="topic" data-t="${t.id}">
+        <div class="row"><h3>${esc(t.name)}</h3><span class="num">${String(t.id).padStart(2, "0")}</span></div>
+        <p>${esc(t.d)}</p>
+        <div class="bar" aria-hidden="true"><i style="width:${pct(s.solved, s.total)}%"></i></div>
+        <div class="meta"><span>${s.solved}/${s.total} נפתרו${s.a ? ` · ${pct(s.c, s.a)}% הצלחה` : ""}</span><span class="lvdots" aria-label="קל, בינוני, קשה">${dots}</span></div>
+      </button>`;
+    }).join("")}</div>
+    <div class="reset" id="reset">
+      <button type="button" class="btn danger" id="reset-btn">איפוס התקדמות</button>
+      <span class="small muted">ההתקדמות נשמרת רק בדפדפן הזה.</span>
+    </div>`;
+  v.querySelectorAll("[data-t]").forEach(b => b.onclick = () => openPractice(+b.dataset.t));
+  $("#reset-btn").onclick = () => {
+    const r = $("#reset");
+    r.innerHTML = `<span><b>למחוק את כל ההתקדמות והציונים?</b></span>
+      <button type="button" class="btn danger" id="reset-yes">כן, אפס</button>
+      <button type="button" class="btn" id="reset-no">ביטול</button>`;
+    $("#reset-yes").onclick = () => { P = blank(); save(); render(); };
+    $("#reset-no").onclick = render;
+    $("#reset-no").focus();
+  };
+}
+
+function openPractice(tid){
+  S.topic = tid; S.level = "all"; S.type = "all";
+  buildQueue(); go("practice");
+}
+function buildQueue(){
+  const pool = Q.filter(q => q.t === S.topic && (S.level === "all" || q.lv === +S.level) && (S.type === "all" || q.type === S.type));
+  const fresh = shuffle(pool.filter(q => P.seen[q.id] !== 1)).sort((a, b) => a.lv - b.lv);
+  const old = shuffle(pool.filter(q => P.seen[q.id] === 1));
+  S.queue = fresh.concat(old); S.idx = 0; S.sess = {a:0, c:0};
+}
+function seg(label, name, items, cur){
+  return `<div class="seg" role="group" aria-label="${label}"><span class="lbl">${label}</span>${
+    items.map(([val, txt]) => `<button type="button" data-${name}="${val}" aria-pressed="${String(val) === String(cur)}">${txt}</button>`).join("")
+  }</div>`;
+}
+function viewPractice(){
+  const v = $("#view");
+  const t = TOPICS.find(x => x.id === S.topic);
+  v.innerHTML = `
+    <button type="button" class="back" id="back">→ כל הנושאים</button>
+    <div style="display:flex;flex-direction:column;gap:4px"><h1>${esc(t.name)}</h1><p class="muted small">${esc(t.d)}</p></div>
+    <div class="filters">
+      ${seg("רמה", "lv", [["all","הכל"],[1,"קל"],[2,"בינוני"],[3,"קשה"]], S.level)}
+      ${seg("סוג", "ty", [["all","הכל"],["mc","אמריקאיות"],["fix","השלמת קוד"],["trace","מעקב"]], S.type)}
+    </div>
+    <div id="qhost"></div>`;
+  $("#back").onclick = () => go("home");
+  v.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { S.level = b.dataset.lv; buildQueue(); viewPractice(); });
+  v.querySelectorAll("[data-ty]").forEach(b => b.onclick = () => { S.type = b.dataset.ty; buildQueue(); viewPractice(); });
+  showPracticeQ(true);
+}
+function showPracticeQ(first){
+  const host = $("#qhost");
+  if (!S.queue.length) {
+    host.innerHTML = `<div class="card"><p>אין שאלות מהסוג הזה ברמה הזו. נסה סינון אחר.</p></div>`;
+    return;
+  }
+  if (S.idx >= S.queue.length) {
+    host.innerHTML = `<div class="card">
+      <h2>סיימת את השאלות בסינון הזה</h2>
+      <p>${S.sess.c} מתוך ${S.sess.a} נכון.</p>
+      <div class="nextrow" style="justify-content:flex-start">
+        <button type="button" class="btn primary" id="again">עוד סבב</button>
+        <button type="button" class="btn" id="tohome">לכל הנושאים</button>
+      </div></div>`;
+    $("#again").onclick = () => { buildQueue(); showPracticeQ(); };
+    $("#tohome").onclick = () => go("home");
+    return;
+  }
+  const q = S.queue[S.idx];
+  const lastOne = S.idx === S.queue.length - 1;
+  renderQuestion(host, q, {
+    count: `${S.idx + 1} / ${S.queue.length}`,
+    nextLabel: lastOne ? "סיום" : "השאלה הבאה",
+    noFocus: first,
+    onAnswered: ok => { record(q, ok); S.sess.a++; if (ok) S.sess.c++; },
+    onNext: () => { S.idx++; showPracticeQ(); host.scrollIntoView({block: "start", behavior: "smooth"}); }
+  });
+}
+
+/* ---------- exam ---------- */
+function examPool(){
+  return Q.filter(q => S.examTopics.has(q.t) && (S.examLevel === "all" || q.lv === +S.examLevel));
+}
+function pickExam(pool, n){
+  const by = {};
+  shuffle(pool).forEach(q => (by[q.t] = by[q.t] || []).push(q));
+  const out = []; let keys = shuffle(Object.keys(by));
+  while (out.length < n && keys.length) {
+    keys = keys.filter(k => by[k].length);
+    for (const k of shuffle(keys)) { if (out.length >= n) break; const q = by[k].shift(); if (q) out.push(q); }
+  }
+  return shuffle(out);
+}
+function viewExamSetup(){
+  const v = $("#view");
+  const pool = examPool();
+  const hist = P.exams.slice(-5).reverse();
+  v.innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:6px"><h1>מבחן של 10 שאלות</h1>
+    <p class="muted">שאלות מעורבות מהנושאים שתבחר. בסוף תקבל ציון ונושאים לחזור עליהם.</p></div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h2>נושאים</h2>
+        <div style="display:flex;gap:6px"><button type="button" class="btn ghost" id="all">בחר הכל</button><button type="button" class="btn ghost" id="none">נקה</button></div>
+      </div>
+      <div class="checks">${TOPICS.map(t => `<label><input type="checkbox" id="ex-t${t.id}" data-x="${t.id}" ${S.examTopics.has(t.id) ? "checked" : ""}><span>${esc(t.name)}</span></label>`).join("")}</div>
+      ${seg("רמה", "el", [["all","מעורב"],[1,"קל"],[2,"בינוני"],[3,"קשה"]], S.examLevel)}
+      <div class="nextrow" style="justify-content:space-between;align-items:center">
+        <span class="small muted">${pool.length} שאלות זמינות${pool.length && pool.length < 10 ? ", המבחן יהיה קצר יותר" : ""}</span>
+        <button type="button" class="btn primary" id="start" ${pool.length ? "" : "disabled"}>התחל מבחן</button>
+      </div>
+    </div>
+    ${hist.length ? `<div class="card"><h2>מבחנים אחרונים</h2><div class="hist">${hist.map(e => `<div><span>${esc(e.d)}</span><span>${e.score} · ${e.c}/${e.n}</span></div>`).join("")}</div></div>` : ""}`;
+  v.querySelectorAll("[data-x]").forEach(c => c.onchange = () => { const id = +c.dataset.x; c.checked ? S.examTopics.add(id) : S.examTopics.delete(id); viewExamSetup(); });
+  $("#all").onclick = () => { S.examTopics = new Set(TOPICS.map(t => t.id)); viewExamSetup(); };
+  $("#none").onclick = () => { S.examTopics = new Set(); viewExamSetup(); };
+  v.querySelectorAll("[data-el]").forEach(b => b.onclick = () => { S.examLevel = b.dataset.el; viewExamSetup(); });
+  $("#start").onclick = () => {
+    S.exam = {qs: pickExam(examPool(), 10), idx: 0, res: []};
+    go("exam");
+  };
+}
+function viewExam(){
+  const v = $("#view"); const E = S.exam;
+  const n = E.qs.length;
+  v.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <h1>מבחן</h1><button type="button" class="btn ghost" id="quit">יציאה</button>
+    </div>
+    <div class="progress" aria-hidden="true"><i style="width:${E.idx / n * 100}%"></i></div>
+    <div id="qhost"></div>`;
+  $("#quit").onclick = () => {
+    const bar = el(`<div class="card" style="flex-direction:row;flex-wrap:wrap;align-items:center"><b>לצאת? המבחן לא יישמר.</b><button type="button" class="btn danger" id="q-yes">כן, צא</button><button type="button" class="btn" id="q-no">המשך</button></div>`);
+    $("#qhost").before(bar);
+    bar.querySelector("#q-yes").onclick = () => { S.exam = null; go("examSetup"); };
+    bar.querySelector("#q-no").onclick = () => bar.remove();
+  };
+  const q = E.qs[E.idx];
+  renderQuestion($("#qhost"), q, {
+    count: `${E.idx + 1} / ${n}`, showTopic: true, noFocus: E.idx === 0,
+    nextLabel: E.idx === n - 1 ? "לציון" : "השאלה הבאה",
+    onAnswered: ok => { record(q, ok); E.res.push({q, ok}); v.querySelector(".progress i").style.width = ((E.idx + 1) / n * 100) + "%"; },
+    onNext: () => {
+      E.idx++;
+      if (E.idx >= n) finishExam(); else { viewExam(); window.scrollTo({top: 0, behavior: "smooth"}); }
+    }
+  });
+}
+function finishExam(){
+  const E = S.exam;
+  const c = E.res.filter(r => r.ok).length, n = E.res.length;
+  const score = Math.round(c / n * 100);
+  const per = {};
+  E.res.forEach(r => { const x = per[r.q.t] || (per[r.q.t] = {a:0, c:0}); x.a++; if (r.ok) x.c++; });
+  const weak = Object.keys(per).map(Number).filter(t => per[t].c / per[t].a < 0.7);
+  const d = new Date();
+  const ds = `${d.getDate()}.${d.getMonth() + 1} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  P.exams.push({d: ds, score, c, n, weak}); P.exams = P.exams.slice(-20); save();
+  S.lastExam = {score, c, n, per, weak, res: E.res}; S.exam = null;
+  go("examResult");
+}
+function viewExamResult(){
+  const v = $("#view"); const R = S.lastExam;
+  if (!R) return go("examSetup");
+  const cls = R.score >= 80 ? "good" : R.score >= 55 ? "mid" : "bad";
+  const msg = R.score >= 90 ? "מצוין!" : R.score >= 80 ? "יפה מאוד." : R.score >= 55 ? "לא רע. יש מה לחזק." : "כדאי לתרגל עוד.";
+  v.innerHTML = `
+    <h1>הציון שלך</h1>
+    <div class="card">
+      <div class="score"><span class="big ${cls}">${R.score}</span><div><b>${msg}</b><p class="muted">${R.c} מתוך ${R.n} נכון</p></div></div>
+      ${R.weak.length ? `<div style="display:flex;flex-direction:column;gap:8px"><h3>נושאים לתרגל שוב</h3><div class="weak">${R.weak.map(t => `<button type="button" class="pill warn" data-t="${t}">${esc(TNAME[t])} · ${R.per[t].c}/${R.per[t].a}</button>`).join("")}</div><p class="small muted">לחץ על נושא כדי לתרגל אותו.</p></div>` : `<p>אין נושאים חלשים במבחן הזה.</p>`}
+    </div>
+    <div class="card"><h2>השאלות</h2><div class="review">${R.res.map(r => `<div><span class="m ${r.ok ? "ok" : "no"}">${r.ok ? "✓" : "✗"}</span><span class="t">${fmt(r.q.q)}</span><span class="tp">${esc(TNAME[r.q.t])}</span></div>`).join("")}</div></div>
+    <div class="nextrow" style="justify-content:flex-start">
+      <button type="button" class="btn primary" id="again">מבחן חדש</button>
+      <button type="button" class="btn" id="tohome">לכל הנושאים</button>
+    </div>`;
+  v.querySelectorAll("[data-t]").forEach(b => b.onclick = () => openPractice(+b.dataset.t));
+  $("#again").onclick = () => go("examSetup");
+  $("#tohome").onclick = () => go("home");
+}
+
+$("#brand").onclick = () => go("home");
+$("#tab-practice").onclick = () => go("home");
+$("#tab-exam").onclick = () => go(S.exam ? "exam" : "examSetup");
+render();
+</script>
